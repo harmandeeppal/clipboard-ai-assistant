@@ -1,12 +1,16 @@
 # AI Text Assistant - Required Python Packages
 # Install with: pip install -r requirements.txt
 
+# Core Dependencies
 google-cloud-speech>=2.15.0
-pyaudio>=0.2.13
+PyAudio>=0.2.13
 keyboard>=0.13.5
 pyperclip>=1.8.2
 python-dotenv>=1.0.0
 google-generativeai>=0.3.0
+google-auth>=2.0.0
+google-api-python-client>=2.0.0
+pyaudio>=0.2.13
 pynput>=1.7.6
 
 # Note: tkinter is included with Python standard library
