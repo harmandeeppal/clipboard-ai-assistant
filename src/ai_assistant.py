@@ -24,7 +24,7 @@ project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-from config.ai_config import GEMINI_API_KEY, GOOGLE_APPLICATION_CREDENTIALS, GEMINI_API_URL, API_TEMPERATURE
+from config.config import GEMINI_API_KEY, GOOGLE_APPLICATION_CREDENTIALS, GEMINI_API_URL, API_TEMPERATURE
 
 # Load environment variables
 load_dotenv()
@@ -45,7 +45,7 @@ if CONFIG['google_application_credentials'] and os.path.exists(CONFIG['google_ap
     os.environ['GOOGLE_APPLICATION_CREDENTIALS'] = CONFIG['google_application_credentials']
 
 # Print debug info
-print("Configuration loaded from ai_config.py")
+print("Configuration loaded from config.py")
 print(f"Gemini API Key: {'Set' if GEMINI_API_KEY else 'Not set'}")
 print(f"Google Application Credentials: {'Set' if CONFIG.get('google_application_credentials') else 'Not set'}")
 
@@ -118,7 +118,7 @@ def transcribe_audio(audio_data, sample_rate=16000):
 def call_gemini(prompt, text):
     """Call Gemini API to process text with improved error handling."""
     if not CONFIG.get('gemini_api_key'):
-        show_status("Error: Gemini API key not configured. Please check your ai_config.py file.", 5)
+        show_status("Error: Gemini API key not configured. Please check your config.py file.", 5)
         return None
 
     # Construct the API URL
