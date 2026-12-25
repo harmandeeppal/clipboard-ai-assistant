@@ -18,6 +18,7 @@ from clipboard_ai.config.models import (
     GeminiConfig,
     HotkeyConfig,
     LoggingConfig,
+    OllamaConfig,
     SpeechConfig,
     UIConfig,
 )
@@ -25,6 +26,7 @@ from clipboard_ai.domain.errors import ConfigError
 from clipboard_ai.providers.http_safety import require_safe_base_url
 
 VALID_LOG_LEVELS = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
+VALID_LLM_PROVIDERS = frozenset({"gemini", "ollama"})
 
 
 def default_config_path() -> Path:
@@ -101,6 +103,34 @@ def _parse_gemini(raw: Mapping[str, Any], env: Mapping[str, str]) -> GeminiConfi
         timeout_s=_require_number(section, "timeout_s", section_name="gemini", minimum=0.0, strict_min=True),
         max_retries=_require_int(section, "max_retries", section_name="gemini", minimum=0),
         retry_base_delay_s=_require_number(section, "retry_base_delay_s", section_name="gemini", minimum=0.0),
+    )
+
+
+def _parse_llm_provider(raw: Mapping[str, Any], env: Mapping[str, str]) -> str:
+    raw_value = env.get("CLIPBOARD_AI_LLM_PROVIDER", "").strip() or raw.get("llm_provider", "gemini")
+    if not isinstance(raw_value, str) or not raw_value.strip():
+        raise ConfigError("Config 'llm_provider' must be a non-empty string.")
+    provider = raw_value.strip().lower()
+    if provider not in VALID_LLM_PROVIDERS:
+        raise ConfigError(f"Unsupported llm_provider '{provider}' (expected one of {sorted(VALID_LLM_PROVIDERS)}).")
+    return provider
+
+
+def _parse_ollama(raw: Mapping[str, Any], env: Mapping[str, str]) -> OllamaConfig:
+    section = _require_mapping(raw, "ollama")
+    raw_url = env.get("CLIPBOARD_AI_OLLAMA_BASE_URL", "").strip() or _require_str(
+        section, "base_url", section_name="ollama"
+    )
+    base_url = require_safe_base_url(raw_url)
+    model = env.get("CLIPBOARD_AI_OLLAMA_MODEL", "").strip() or _require_str(section, "model", section_name="ollama")
+    return OllamaConfig(
+        base_url=base_url,
+        model=model,
+        temperature=_require_number(section, "temperature", section_name="ollama", minimum=0.0, maximum=2.0),
+        max_output_tokens=_require_int(section, "max_output_tokens", section_name="ollama", minimum=1),
+        timeout_s=_require_number(section, "timeout_s", section_name="ollama", minimum=0.0, strict_min=True),
+        max_retries=_require_int(section, "max_retries", section_name="ollama", minimum=0),
+        retry_base_delay_s=_require_number(section, "retry_base_delay_s", section_name="ollama", minimum=0.0),
     )
 
 
@@ -221,7 +251,9 @@ def load_config(
 
     return AppConfig(
         schema_version=schema_version,
+        llm_provider=_parse_llm_provider(raw, env),
         gemini=_parse_gemini(raw, env),
+        ollama=_parse_ollama(raw, env),
         speech=_parse_speech(raw, env),
         audio=_parse_audio(raw),
         hotkeys=_parse_hotkeys(raw),
@@ -238,7 +270,9 @@ def validate_live_credentials(config: AppConfig) -> list[str]:
     for preflight diagnostics without printing secret values.
     """
     issues: list[str] = []
-    if not config.gemini.api_key or config.gemini.api_key == "your-gemini-api-key-here":
+    if config.llm_provider == "gemini" and (
+        not config.gemini.api_key or config.gemini.api_key == "your-gemini-api-key-here"
+    ):
         issues.append(f"Missing environment variable '{config.gemini.api_key_env}' for Gemini API.")
     if config.speech.credentials_path is None:
         issues.append(f"Missing environment variable '{config.speech.credentials_env}' for Google Cloud Speech.")

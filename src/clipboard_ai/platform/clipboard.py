@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from clipboard_ai.domain.errors import ClipboardError
 
@@ -78,7 +78,7 @@ class SystemClipboardBackend:
             raise ClipboardError(
                 "Missing optional dependency 'keyboard'. Install with: pip install '.[desktop]'"
             ) from exc
-        return keyboard.press_and_release
+        return cast("Callable[[str], None]", keyboard.press_and_release)
 
     def _validate_length(self, text: str) -> None:
         if len(text) > self._max_text_chars:

@@ -1,6 +1,11 @@
 # Clipboard AI Assistant
 
-A security-hardened, modular Python 3.12+ desktop assistant for voice dictation and hotkey-driven AI text refinement. Highlight text in any application, speak or type an editing instruction, and replace the selection via Google Gemini — while preserving the user's original clipboard.
+[![Test Suite](https://github.com/harmandeeppal/clipboard-ai-assistant/actions/workflows/test-suite.yml/badge.svg)](https://github.com/harmandeeppal/clipboard-ai-assistant/actions/workflows/test-suite.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+![Ruff](https://img.shields.io/badge/lint-ruff-261230)
+![Mypy Strict](https://img.shields.io/badge/typing-mypy%20strict-2b5b84)
+
+A security-hardened, modular Python 3.12+ desktop assistant for voice dictation and hotkey-driven AI text refinement. Highlight text in any application, speak or type an editing instruction, and replace the selection via **Google Gemini** (cloud) or **Ollama** (100% local/private) — while preserving the user's original clipboard.
 
 Built with strict protocol-based dependency injection, defense-in-depth prompt isolation, automatic secret scrubbing in logs, lazy optional imports, and a fast deterministic offline test suite.
 
@@ -15,7 +20,8 @@ Built with strict protocol-based dependency injection, defense-in-depth prompt i
   - Least-privilege launch (`launch.py` / `launch.bat`) with no blind Administrator elevation wrapper.
 - **Privacy & Clipboard Safety:** Microphone remains off until explicit user trigger; no raw audio or clipboard text is persisted to disk; original clipboard contents are always restored inside `try/finally` blocks.
 - **Resilience & Concurrency:** Non-blocking `threading.Lock` rejects overlapping hotkey triggers (`ActionStatus.BUSY`); bounded exponential backoff with jitter retries only transient failures (`429`, `5xx`, timeouts, connection errors); audio streams always close cleanly on error.
-- **Deterministic Offline Verification:** 52 unit and integration tests plus an end-to-end `--demo` mode run without a microphone, display server, API key, or network connection.
+- **Cloud + Local Hybrid LLM Support:** Swap between Google Gemini and local Ollama (`http://127.0.0.1:11434`) via `llm_provider` in config, `CLIPBOARD_AI_LLM_PROVIDER`, or `--provider ollama` with zero extra dependencies.
+- **Deterministic Offline Verification:** Unit and integration tests, strict `mypy` type checking, `ruff` lint/format, and an end-to-end `--demo` mode run without a microphone, display server, API key, or network connection.
 
 ## Architecture
 
@@ -25,7 +31,7 @@ flowchart LR
     CLI --> Config["config.loader"]
     CLI --> Logging["app.logging_setup"]
     Assistant --> Domain["domain (models, errors, protocols)"]
-    Providers["providers (Gemini, Google STT, Mocks)"] -. implements .-> Domain
+    Providers["providers (Gemini, Ollama, Google STT, Mocks)"] -. implements .-> Domain
     Platform["platform (Audio, Clipboard, Hotkeys)"] -. implements .-> Domain
     UI["ui (Popup, Tray)"] -. implements .-> Domain
     CLI --> Providers
@@ -96,17 +102,21 @@ Set `GEMINI_API_KEY` and `GOOGLE_APPLICATION_CREDENTIALS` in `.env` (gitignored)
 .\launch.bat
 # or: .venv\Scripts\python.exe -m clipboard_ai
 
-# Headless text refinement
+# Headless text refinement (mock, Gemini, or local Ollama)
 .venv\Scripts\python.exe -m clipboard_ai --refine-text "pls send update!" --command "make professional" --mock
+.venv\Scripts\python.exe -m clipboard_ai --provider ollama --refine-text "pls send update!" --command "make professional"
 ```
 
 ## Configuration
 
 Static defaults live in [config/default_config.json](config/default_config.json) (`schema_version: 1`) and are strictly validated on load. Supported environment overrides:
 
+- `CLIPBOARD_AI_LLM_PROVIDER` — active LLM provider (`gemini` or `ollama`; default: `gemini`)
 - `GEMINI_API_KEY` — Gemini REST API key (read from env, sent via `x-goog-api-key` header)
 - `GOOGLE_APPLICATION_CREDENTIALS` — path to Google Cloud Speech service-account JSON
-- `CLIPBOARD_AI_GEMINI_MODEL` — optional model override (default: `gemini-2.5-flash`)
+- `CLIPBOARD_AI_GEMINI_MODEL` — optional Gemini model override (default: `gemini-3.5-flash-lite`)
+- `CLIPBOARD_AI_OLLAMA_BASE_URL` — optional Ollama loopback/HTTPS URL (default: `http://127.0.0.1:11434`)
+- `CLIPBOARD_AI_OLLAMA_MODEL` — optional Ollama model override (default: `llama3.2`)
 - `CLIPBOARD_AI_LOG_LEVEL` — optional log level override (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`)
 
 ## Development & Verification
@@ -115,7 +125,7 @@ Static defaults live in [config/default_config.json](config/default_config.json)
 # Install repo-managed pre-push hook (blocks direct pushes to main/dev and runs suite)
 powershell -ExecutionPolicy Bypass -File .\tools\dev\Install-GitHooks.ps1
 
-# Run full automated verification (ruff check, ruff format --check, pytest, --demo)
+# Run full automated verification (ruff check, ruff format --check, mypy src, pytest, --demo)
 powershell -ExecutionPolicy Bypass -File .\tools\dev\Invoke-TestSuite.ps1
 ```
 

@@ -8,7 +8,7 @@
 |---|---|---|
 | `clipboard_ai.domain` | Frozen models, enums, exception hierarchy, `Protocol` interfaces | stdlib only |
 | `clipboard_ai.config` | Typed config dataclasses, `schema_version` & range validation, env lookup | `python-dotenv` (optional at load) |
-| `clipboard_ai.providers` | URL safety guard, retry backoff, Gemini REST client, Google STT adapter, offline mocks | `requests`, lazy `google-cloud-speech` |
+| `clipboard_ai.providers` | URL safety guard, retry backoff, shared XML prompt framing, Gemini & Ollama REST clients, Google STT adapter, offline mocks | `requests`, lazy `google-cloud-speech` |
 | `clipboard_ai.platform` | Audio recording, clipboard capture/restore, global hotkey registration | lazy `pyaudio`, `pyperclip`, `keyboard` |
 | `clipboard_ai.ui` | Pure `PopupSessionState`, `TkinterCommandPopup`, `SystemTrayController` / `NullTrayController` | lazy `tkinter`, `pystray`, `Pillow` |
 | `clipboard_ai.app` | Secret-redacting logging, `ClipboardAssistant` orchestrator, composition root (`factory.py`), CLI | stdlib + internal packages |
@@ -21,7 +21,7 @@ flowchart LR
     CLI --> Config["config.loader"]
     CLI --> Logging["app.logging_setup"]
     Assistant --> Domain["domain (models, errors, protocols)"]
-    Providers["providers (Gemini, Google STT, Mocks)"] -. implements .-> Domain
+    Providers["providers (Gemini, Ollama, Google STT, Mocks)"] -. implements .-> Domain
     Platform["platform (Audio, Clipboard, Hotkeys)"] -. implements .-> Domain
     UI["ui (Popup, Tray)"] -. implements .-> Domain
     CLI --> Providers
