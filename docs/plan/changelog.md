@@ -4,6 +4,9 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Fixed (`P1-03`)
+- Updated default Gemini model in `config/default_config.json`, `.env.example`, and `README.md` from `gemini-2.5-flash` (deprecated for new keys with HTTP 404) to `gemini-3.5-flash-lite` after live API verification.
+
 ### Added (`P1-01`, `P1-02`)
 - Replaced monolithic `src/ai_assistant.py` and duplicate `config/config.py` with protocol-driven bounded contexts under `src/clipboard_ai/` (`domain`, `config`, `providers`, `platform`, `ui`, `app`).
 - Added `pyproject.toml` with optional dependency extras (`voice`, `desktop`, `all`, `dev`), `ruff` lint/format config, and `pytest` config.

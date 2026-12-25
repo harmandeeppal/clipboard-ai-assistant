@@ -106,7 +106,7 @@ Static defaults live in [config/default_config.json](config/default_config.json)
 
 - `GEMINI_API_KEY` — Gemini REST API key (read from env, sent via `x-goog-api-key` header)
 - `GOOGLE_APPLICATION_CREDENTIALS` — path to Google Cloud Speech service-account JSON
-- `CLIPBOARD_AI_GEMINI_MODEL` — optional model override (default: `gemini-2.5-flash`)
+- `CLIPBOARD_AI_GEMINI_MODEL` — optional model override (default: `gemini-3.5-flash-lite`)
 - `CLIPBOARD_AI_LOG_LEVEL` — optional log level override (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`)
 
 ## Development & Verification
