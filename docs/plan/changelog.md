@@ -4,6 +4,11 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Improved (`P2-04`)
+- Added stdlib RMS energy silence auto-stop (end-of-speech VAD with ambient noise calibration, `silence_timeout_s`, `no_speech_timeout_s`, `min_speech_ms`) and `Esc` early-stop polling to `PyAudioRecorder`.
+- Updated `tools/dev/smoke_live_audio.py` to print per-stage timings (record, STT, Gemini) and transcripts without pasting into the terminal.
+- Added unit tests for `compute_pcm16_rms`, trailing-silence auto-stop, no-speech timeout, `should_stop`, and VAD config validation.
+
 ### Added (`P2-01`, `P2-03`)
 - Extracted shared XML delimiter prompt framing into `src/clipboard_ai/providers/prompting.py`.
 - Added local `OllamaLLMProvider` (`src/clipboard_ai/providers/ollama.py`) over `requests` reusing `require_safe_base_url()` and bounded retry/backoff with zero extra dependencies.
