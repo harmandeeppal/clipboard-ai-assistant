@@ -5,7 +5,7 @@
 | ID | Milestone | Status | Scope |
 |---|---|---|---|
 | `P0` | Security & Standards Foundation | Done | Untrack `.env`, fix `.gitignore`, add `.env.example`/`.gitattributes`, persist `AGENTS.md`, tailored `docs/standards/`, architecture docs, and ADRs |
-| `P1` | Modular Core, Desktop UX & CI | In progress | `pyproject.toml`, `config/default_config.json`, `src/clipboard_ai/`, Tkinter popup + system tray, offline `--demo` & CLI, deterministic test suite, `Invoke-TestSuite.ps1`, pre-push hook, GitHub Actions CI |
+| `P1` | Modular Core, Desktop UX & CI | Done | `pyproject.toml`, `config/default_config.json`, `src/clipboard_ai/`, Tkinter popup + system tray, offline `--demo` & CLI, deterministic test suite, `Invoke-TestSuite.ps1`, pre-push hook, GitHub Actions CI |
 | `P2` | Live Extensions | Planned | Local Whisper STT adapter (`SpeechToTextProvider`), configurable multi-provider LLM registry (e.g. Ollama local loopback, OpenAI) |
 | `P3` | Packaging & Distribution | Planned | Windows executable packaging / installer, automated release workflow, user hotkey customization UI |
 
