@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "gemini": {
+    "base_url": "https://generativelanguage.googleapis.com",
+    "model": "gemini-2.5-flash",
+    "api_key_env": "GEMINI_API_KEY",
+    "temperature": 0.4,
+    "top_k": 40,
+    "top_p": 0.95,
+    "max_output_tokens": 1024,
+    "timeout_s": 30.0,
+    "max_retries": 2,
+    "retry_base_delay_s": 0.5
+  },
+  "speech": {
+    "language_code": "en-US",
+    "credentials_env": "GOOGLE_APPLICATION_CREDENTIALS",
+    "timeout_s": 20.0
+  },
+  "audio": {
+    "sample_rate_hz": 16000,
+    "channels": 1,
+    "chunk_size": 1024,
+    "max_duration_s": 15.0
+  },
+  "hotkeys": {
+    "dictate": "ctrl+alt+space",
+    "refine_voice": "ctrl+alt+right",
+    "refine_popup": "ctrl+alt+p",
+    "stop_recording": "esc"
+  },
+  "clipboard": {
+    "copy_retries": 3,
+    "copy_delay_ms": 150,
+    "paste_delay_ms": 120,
+    "max_text_chars": 20000
+  },
+  "ui": {
+    "popup_title": "Clipboard AI Assistant",
+    "popup_width_px": 520,
+    "popup_height_px": 260,
+    "tray_enabled": true,
+    "popup_auto_listen": true
+  },
+  "logging": {
+    "level": "INFO"
+  }
+}

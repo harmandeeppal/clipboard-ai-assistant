@@ -1,0 +1,250 @@
+"""JSON configuration loader with strict boundary validation."""
+
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from dotenv import load_dotenv
+
+from clipboard_ai.config.models import (
+    EXPECTED_SCHEMA_VERSION,
+    AppConfig,
+    AudioConfig,
+    ClipboardConfig,
+    GeminiConfig,
+    HotkeyConfig,
+    LoggingConfig,
+    SpeechConfig,
+    UIConfig,
+)
+from clipboard_ai.domain.errors import ConfigError
+from clipboard_ai.providers.http_safety import require_safe_base_url
+
+VALID_LOG_LEVELS = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
+
+
+def default_config_path() -> Path:
+    """Return the default repository configuration file path."""
+    return Path(__file__).resolve().parents[3] / "config" / "default_config.json"
+
+
+def _require_mapping(parent: Mapping[str, Any], key: str) -> Mapping[str, Any]:
+    value = parent.get(key)
+    if not isinstance(value, Mapping):
+        raise ConfigError(f"Missing or invalid config section '{key}'.")
+    return value
+
+
+def _require_str(section: Mapping[str, Any], key: str, *, section_name: str) -> str:
+    value = section.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"Config '{section_name}.{key}' must be a non-empty string.")
+    return value.strip()
+
+
+def _require_bool(section: Mapping[str, Any], key: str, *, section_name: str) -> bool:
+    value = section.get(key)
+    if not isinstance(value, bool):
+        raise ConfigError(f"Config '{section_name}.{key}' must be a boolean.")
+    return value
+
+
+def _require_int(section: Mapping[str, Any], key: str, *, section_name: str, minimum: int = 0) -> int:
+    value = section.get(key)
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise ConfigError(f"Config '{section_name}.{key}' must be an integer >= {minimum}.")
+    return value
+
+
+def _require_number(
+    section: Mapping[str, Any],
+    key: str,
+    *,
+    section_name: str,
+    minimum: float = 0.0,
+    maximum: float | None = None,
+    strict_min: bool = False,
+) -> float:
+    value = section.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ConfigError(f"Config '{section_name}.{key}' must be a number.")
+    number = float(value)
+    if (strict_min and number <= minimum) or (not strict_min and number < minimum):
+        op = ">" if strict_min else ">="
+        raise ConfigError(f"Config '{section_name}.{key}' must be {op} {minimum}.")
+    if maximum is not None and number > maximum:
+        raise ConfigError(f"Config '{section_name}.{key}' must be <= {maximum}.")
+    return number
+
+
+def _parse_gemini(raw: Mapping[str, Any], env: Mapping[str, str]) -> GeminiConfig:
+    section = _require_mapping(raw, "gemini")
+    base_url = require_safe_base_url(_require_str(section, "base_url", section_name="gemini"))
+    model = env.get("CLIPBOARD_AI_GEMINI_MODEL", "").strip() or _require_str(section, "model", section_name="gemini")
+    api_key_env = _require_str(section, "api_key_env", section_name="gemini")
+    raw_key = env.get(api_key_env)
+    api_key = raw_key.strip() if raw_key and raw_key.strip() else None
+
+    return GeminiConfig(
+        base_url=base_url,
+        model=model,
+        api_key_env=api_key_env,
+        api_key=api_key,
+        temperature=_require_number(section, "temperature", section_name="gemini", minimum=0.0, maximum=2.0),
+        top_k=_require_int(section, "top_k", section_name="gemini", minimum=1),
+        top_p=_require_number(section, "top_p", section_name="gemini", minimum=0.0, maximum=1.0, strict_min=True),
+        max_output_tokens=_require_int(section, "max_output_tokens", section_name="gemini", minimum=1),
+        timeout_s=_require_number(section, "timeout_s", section_name="gemini", minimum=0.0, strict_min=True),
+        max_retries=_require_int(section, "max_retries", section_name="gemini", minimum=0),
+        retry_base_delay_s=_require_number(section, "retry_base_delay_s", section_name="gemini", minimum=0.0),
+    )
+
+
+def _parse_speech(raw: Mapping[str, Any], env: Mapping[str, str]) -> SpeechConfig:
+    section = _require_mapping(raw, "speech")
+    credentials_env = _require_str(section, "credentials_env", section_name="speech")
+    raw_path = env.get(credentials_env)
+    credentials_path = Path(raw_path.strip()) if raw_path and raw_path.strip() else None
+    return SpeechConfig(
+        language_code=_require_str(section, "language_code", section_name="speech"),
+        credentials_env=credentials_env,
+        credentials_path=credentials_path,
+        timeout_s=_require_number(section, "timeout_s", section_name="speech", minimum=0.0, strict_min=True),
+    )
+
+
+def _parse_audio(raw: Mapping[str, Any]) -> AudioConfig:
+    section = _require_mapping(raw, "audio")
+    return AudioConfig(
+        sample_rate_hz=_require_int(section, "sample_rate_hz", section_name="audio", minimum=8000),
+        channels=_require_int(section, "channels", section_name="audio", minimum=1),
+        chunk_size=_require_int(section, "chunk_size", section_name="audio", minimum=64),
+        max_duration_s=_require_number(section, "max_duration_s", section_name="audio", minimum=0.0, strict_min=True),
+    )
+
+
+def _parse_hotkeys(raw: Mapping[str, Any]) -> HotkeyConfig:
+    section = _require_mapping(raw, "hotkeys")
+    config = HotkeyConfig(
+        dictate=_require_str(section, "dictate", section_name="hotkeys").lower(),
+        refine_voice=_require_str(section, "refine_voice", section_name="hotkeys").lower(),
+        refine_popup=_require_str(section, "refine_popup", section_name="hotkeys").lower(),
+        stop_recording=_require_str(section, "stop_recording", section_name="hotkeys").lower(),
+    )
+    combos = (config.dictate, config.refine_voice, config.refine_popup, config.stop_recording)
+    if len(set(combos)) != len(combos):
+        raise ConfigError("Hotkey bindings must be distinct.")
+    return config
+
+
+def _parse_clipboard(raw: Mapping[str, Any]) -> ClipboardConfig:
+    section = _require_mapping(raw, "clipboard")
+    return ClipboardConfig(
+        copy_retries=_require_int(section, "copy_retries", section_name="clipboard", minimum=1),
+        copy_delay_ms=_require_int(section, "copy_delay_ms", section_name="clipboard", minimum=0),
+        paste_delay_ms=_require_int(section, "paste_delay_ms", section_name="clipboard", minimum=0),
+        max_text_chars=_require_int(section, "max_text_chars", section_name="clipboard", minimum=1),
+    )
+
+
+def _parse_ui(raw: Mapping[str, Any]) -> UIConfig:
+    section = _require_mapping(raw, "ui")
+    return UIConfig(
+        popup_title=_require_str(section, "popup_title", section_name="ui"),
+        popup_width_px=_require_int(section, "popup_width_px", section_name="ui", minimum=200),
+        popup_height_px=_require_int(section, "popup_height_px", section_name="ui", minimum=120),
+        tray_enabled=_require_bool(section, "tray_enabled", section_name="ui"),
+        popup_auto_listen=_require_bool(section, "popup_auto_listen", section_name="ui"),
+    )
+
+
+def _parse_logging(raw: Mapping[str, Any], env: Mapping[str, str]) -> LoggingConfig:
+    section = _require_mapping(raw, "logging")
+    level = env.get("CLIPBOARD_AI_LOG_LEVEL", "").strip() or _require_str(section, "level", section_name="logging")
+    level = level.upper()
+    if level not in VALID_LOG_LEVELS:
+        raise ConfigError(f"Config 'logging.level' must be one of {sorted(VALID_LOG_LEVELS)}.")
+    return LoggingConfig(level=level)
+
+
+def load_config(
+    config_path: Path | None = None,
+    *,
+    env_path: Path | None = None,
+    environ: Mapping[str, str] | None = None,
+) -> AppConfig:
+    """Load and validate application configuration from JSON and environment.
+
+    Args:
+        config_path: Optional explicit path to a JSON configuration file.
+        env_path: Optional ``.env`` file path (used only when ``environ`` is ``None``).
+        environ: Optional mapping overriding ``os.environ`` for deterministic tests.
+
+    Returns:
+        Validated immutable ``AppConfig`` instance.
+
+    Raises:
+        ConfigError: If the file cannot be read, JSON is invalid, or checks fail.
+    """
+    resolved_path = config_path if config_path is not None else default_config_path()
+    try:
+        raw_text = resolved_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ConfigError(f"Unable to read config file '{resolved_path}': {exc}") from exc
+
+    try:
+        raw = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise ConfigError(f"Invalid JSON in config file '{resolved_path}': {exc}") from exc
+
+    if not isinstance(raw, Mapping):
+        raise ConfigError("Top-level configuration must be a JSON object.")
+
+    schema_version = raw.get("schema_version")
+    if isinstance(schema_version, bool) or schema_version != EXPECTED_SCHEMA_VERSION:
+        raise ConfigError(
+            f"Unsupported config schema_version: {schema_version!r} (expected {EXPECTED_SCHEMA_VERSION})."
+        )
+
+    if environ is None:
+        if env_path is not None:
+            load_dotenv(dotenv_path=env_path, override=False)
+        else:
+            load_dotenv(override=False)
+        env: Mapping[str, str] = os.environ
+    else:
+        env = environ
+
+    return AppConfig(
+        schema_version=schema_version,
+        gemini=_parse_gemini(raw, env),
+        speech=_parse_speech(raw, env),
+        audio=_parse_audio(raw),
+        hotkeys=_parse_hotkeys(raw),
+        clipboard=_parse_clipboard(raw),
+        ui=_parse_ui(raw),
+        logging=_parse_logging(raw, env),
+    )
+
+
+def validate_live_credentials(config: AppConfig) -> list[str]:
+    """Return human-readable problems for live cloud credentials.
+
+    Offline demo mode works with zero credentials; live mode uses this helper
+    for preflight diagnostics without printing secret values.
+    """
+    issues: list[str] = []
+    if not config.gemini.api_key or config.gemini.api_key == "your-gemini-api-key-here":
+        issues.append(f"Missing environment variable '{config.gemini.api_key_env}' for Gemini API.")
+    if config.speech.credentials_path is None:
+        issues.append(f"Missing environment variable '{config.speech.credentials_env}' for Google Cloud Speech.")
+    elif not config.speech.credentials_path.is_file():
+        issues.append(
+            f"Google Cloud credentials file not found at '{config.speech.credentials_path}' "
+            f"(from '{config.speech.credentials_env}')."
+        )
+    return issues

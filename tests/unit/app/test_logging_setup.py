@@ -1,0 +1,38 @@
+import logging
+
+from clipboard_ai.app.logging_setup import ContextFilter, SecretRedactingFilter, bind_action_context, set_session_id
+
+
+def test_secret_redacting_filter_scrubs_message_and_args():
+    sample_value = "super-sensitive-placeholder-99"
+    filt = SecretRedactingFilter(secrets=(sample_value,))
+    record = logging.LogRecord(
+        name="test",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="url=https://example.com?key=%s hdr=x-goog-api-key: %s auth=Bearer %s key=%s",
+        args=("AIzaSyABCDEFGHIJKLMNOPQRSTUVWXYZ12345", "hdrval", "tok12345", sample_value),
+        exc_info=None,
+    )
+    assert filt.filter(record) is True
+    rendered = record.getMessage()
+    assert "AIzaSy" not in rendered
+    assert "hdrval" not in rendered
+    assert "tok12345" not in rendered
+    assert sample_value not in rendered
+    assert rendered.count("[REDACTED]") >= 4
+
+
+def test_context_filter_binds_session_and_action_ids():
+    set_session_id("sess-42")
+    filt = ContextFilter()
+    with bind_action_context("act-99"):
+        record = logging.LogRecord("t", logging.INFO, __file__, 1, "hi", (), None)
+        filt.filter(record)
+        assert record.session_id == "sess-42"
+        assert record.action_id == "act-99"
+
+    outside = logging.LogRecord("t", logging.INFO, __file__, 1, "hi", (), None)
+    filt.filter(outside)
+    assert outside.action_id == "-"

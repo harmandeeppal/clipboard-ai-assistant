@@ -1,0 +1,82 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clipboard-ai-assistant"
+version = "1.0.0"
+description = "Voice- and hotkey-driven desktop clipboard AI assistant with modular providers and offline-testable workflows."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "requests>=2.32.0",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+voice = [
+    "google-cloud-speech>=2.26.0",
+    "PyAudio>=0.2.14",
+]
+desktop = [
+    "keyboard>=0.13.5",
+    "pyperclip>=1.9.0",
+    "pystray>=0.19.5",
+    "Pillow>=10.4.0",
+]
+all = [
+    "clipboard-ai-assistant[voice,desktop]",
+]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.11.0",
+]
+
+[project.scripts]
+clipboard-ai = "clipboard_ai.app.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "UP",
+    "B",
+    "SIM",
+    "D",
+    "ANN",
+    "BLE",
+    "SLF",
+    "S",
+    "T20",
+    "RUF",
+    "PT",
+]
+ignore = [
+    "D107", # Constructor arguments are documented on the class docstring.
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["D", "ANN", "S101", "SLF001"] # Test names state behaviour and pytest uses assert.
+"src/clipboard_ai/app/cli.py" = ["T201"] # CLI prints structured output to stdout/stderr.
+"launch.py" = ["T201"] # Launcher prints startup errors for end users.
+"tools/dev/smoke_live_audio.py" = ["T201"] # Manual interactive smoke script writes to stdout.

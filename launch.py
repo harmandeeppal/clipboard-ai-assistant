@@ -1,29 +1,24 @@
-#!/usr/bin/env python3
-"""
-AI Text Assistant Launcher
-==========================
+"""Thin launcher delegating to ``clipboard_ai.app.cli``."""
 
-Simple launcher script for the AI Text Assistant.
-This script ensures the correct Python path and launches the main application.
-"""
+from __future__ import annotations
 
 import sys
-import os
+from pathlib import Path
 
-# Add the src directory to Python path
-script_dir = os.path.dirname(os.path.abspath(__file__))
-src_dir = os.path.join(script_dir, 'src')
-sys.path.insert(0, src_dir)
 
-# Import and run the main application
+def _ensure_src_on_path() -> None:
+    src_dir = Path(__file__).resolve().parent / "src"
+    if str(src_dir) not in sys.path:
+        sys.path.insert(0, str(src_dir))
+
+
 if __name__ == "__main__":
+    _ensure_src_on_path()
     try:
-        from ai_assistant import main
-        main()
-    except ImportError as e:
-        print(f"Error importing ai_assistant: {e}")
-        print("Make sure you're running this from the project root directory.")
-        input("Press Enter to exit...")
-    except Exception as e:
-        print(f"Error launching application: {e}")
-        input("Press Enter to exit...")
+        from clipboard_ai.app.cli import main
+
+        sys.exit(main())
+    except ImportError as exc:
+        print(f"Error importing clipboard_ai: {exc}", file=sys.stderr)
+        print("Install the package into .venv with: pip install -e '.[all]'", file=sys.stderr)
+        sys.exit(1)
