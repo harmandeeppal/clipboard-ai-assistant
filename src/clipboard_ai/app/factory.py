@@ -18,12 +18,13 @@ from clipboard_ai.providers.mocks import (
     MockLLMProvider,
     MockSTTProvider,
 )
+from clipboard_ai.providers.ollama import OllamaLLMProvider
 from clipboard_ai.ui.popup import TkinterCommandPopup
 
 if TYPE_CHECKING:
     from clipboard_ai.config.models import AppConfig
     from clipboard_ai.domain.models import PopupSubmission
-    from clipboard_ai.domain.protocols import StatusSink
+    from clipboard_ai.domain.protocols import LLMProvider, StatusSink
 
 
 def build_offline_assistant(
@@ -51,36 +52,54 @@ def build_offline_assistant(
     return assistant, clipboard, sink
 
 
+def _build_llm_provider(config: AppConfig, provider_name: str) -> LLMProvider:
+    if provider_name == "gemini":
+        if not config.gemini.api_key or config.gemini.api_key == "your-gemini-api-key-here":
+            raise ConfigError(f"Set environment variable '{config.gemini.api_key_env}' before running with Gemini.")
+        return GeminiLLMProvider(
+            base_url=config.gemini.base_url,
+            model=config.gemini.model,
+            api_key=config.gemini.api_key,
+            temperature=config.gemini.temperature,
+            top_k=config.gemini.top_k,
+            top_p=config.gemini.top_p,
+            max_output_tokens=config.gemini.max_output_tokens,
+            timeout_s=config.gemini.timeout_s,
+            max_retries=config.gemini.max_retries,
+            retry_base_delay_s=config.gemini.retry_base_delay_s,
+        )
+    if provider_name == "ollama":
+        return OllamaLLMProvider(
+            base_url=config.ollama.base_url,
+            model=config.ollama.model,
+            temperature=config.ollama.temperature,
+            max_output_tokens=config.ollama.max_output_tokens,
+            timeout_s=config.ollama.timeout_s,
+            max_retries=config.ollama.max_retries,
+            retry_base_delay_s=config.ollama.retry_base_delay_s,
+        )
+    raise ConfigError(f"Unsupported LLM provider '{provider_name}' (expected 'gemini' or 'ollama').")
+
+
 def build_live_assistant(
     config: AppConfig,
     *,
     status_sink: StatusSink,
     require_stt: bool = True,
+    provider_override: str | None = None,
 ) -> ClipboardAssistant:
-    """Create a live assistant wired to Gemini, Google Cloud STT, OS adapters, and Tkinter popup.
+    """Create a live assistant wired to Gemini or Ollama, Google Cloud STT, OS adapters, and Tkinter popup.
 
     Raises:
-        ConfigError: If required live credentials are missing.
+        ConfigError: If the provider is unsupported or required live credentials are missing.
     """
-    if not config.gemini.api_key or config.gemini.api_key == "your-gemini-api-key-here":
-        raise ConfigError(f"Set environment variable '{config.gemini.api_key_env}' before running in live mode.")
+    active_provider = (provider_override or config.llm_provider).strip().lower()
     if require_stt and (config.speech.credentials_path is None or not config.speech.credentials_path.is_file()):
         raise ConfigError(
             f"Set '{config.speech.credentials_env}' to a valid Google Cloud credentials file for voice mode."
         )
 
-    llm = GeminiLLMProvider(
-        base_url=config.gemini.base_url,
-        model=config.gemini.model,
-        api_key=config.gemini.api_key,
-        temperature=config.gemini.temperature,
-        top_k=config.gemini.top_k,
-        top_p=config.gemini.top_p,
-        max_output_tokens=config.gemini.max_output_tokens,
-        timeout_s=config.gemini.timeout_s,
-        max_retries=config.gemini.max_retries,
-        retry_base_delay_s=config.gemini.retry_base_delay_s,
-    )
+    llm = _build_llm_provider(config, active_provider)
     stt = GoogleCloudSTTProvider(
         credentials_path=config.speech.credentials_path,
         language_code=config.speech.language_code,

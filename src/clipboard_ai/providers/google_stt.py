@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from clipboard_ai.domain.errors import ProviderError
 
@@ -24,9 +24,9 @@ class _SpeechClient(Protocol):
 class _SpeechModule(Protocol):
     """Minimal subset of ``google.cloud.speech`` needed for lazy imports and tests."""
 
-    RecognitionAudio: type[object]
-    RecognitionConfig: type[object]
-    SpeechClient: type[_SpeechClient]
+    RecognitionAudio: Any
+    RecognitionConfig: Any
+    SpeechClient: Any
 
 
 class GoogleCloudSTTProvider:
@@ -67,8 +67,9 @@ class GoogleCloudSTTProvider:
             raise ProviderError(
                 "Missing optional dependency 'google-cloud-speech'. Install with: pip install '.[voice]'"
             ) from exc
-        self._speech_module = speech
-        return speech
+        typed_speech = cast("_SpeechModule", speech)
+        self._speech_module = typed_speech
+        return typed_speech
 
     def _get_client(self) -> _SpeechClient:
         if self._client is not None:
@@ -84,11 +85,12 @@ class GoogleCloudSTTProvider:
 
         speech = self._load_speech_module()
         try:
-            credentials = service_account.Credentials.from_service_account_file(
+            credentials = cast("Any", service_account.Credentials).from_service_account_file(
                 str(self._credentials_path),
                 scopes=["https://www.googleapis.com/auth/cloud-platform"],
             )
-            self._client = speech.SpeechClient(credentials=credentials)
+            client = cast("_SpeechClient", speech.SpeechClient(credentials=credentials))
+            self._client = client
         except (OSError, ValueError) as exc:
             raise ProviderError(f"Failed to initialize Google Cloud Speech client: {exc}") from exc
         return self._client

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from clipboard_ai.domain.errors import ClipboardAIError
 
@@ -42,8 +42,9 @@ class KeyboardHotkeyBackend:
             raise ClipboardAIError(
                 "Missing optional dependency 'keyboard'. Install with: pip install '.[desktop]'"
             ) from exc
-        self._keyboard = keyboard
-        return keyboard
+        typed_keyboard = cast("_KeyboardModule", keyboard)
+        self._keyboard = typed_keyboard
+        return typed_keyboard
 
     def register(self, combo: str, callback: Callable[[], None]) -> None:
         """Register a global hotkey combination.

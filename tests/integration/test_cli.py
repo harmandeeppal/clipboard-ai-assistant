@@ -15,10 +15,12 @@ def test_cli_check_config_exits_zero(capsys):
     out = capsys.readouterr().out
     assert code == 0
     assert "Config schema v1 valid." in out
+    assert "Active LLM provider:" in out
+    assert "Ollama model:" in out
 
 
 def test_cli_refine_text_mock_mode(capsys):
-    code = main(["--refine-text", "hello world", "--command", "uppercase", "--mock"])
+    code = main(["--refine-text", "hello world", "--command", "uppercase", "--mock", "--provider", "ollama"])
     out = capsys.readouterr().out.strip()
     assert code == 0
     assert out == "HELLO WORLD"

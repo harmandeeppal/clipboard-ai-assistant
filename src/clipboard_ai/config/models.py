@@ -29,6 +29,19 @@ class GeminiConfig:
 
 
 @dataclass(frozen=True)
+class OllamaConfig:
+    """Configuration for the local Ollama REST adapter."""
+
+    base_url: str
+    model: str
+    temperature: float
+    max_output_tokens: int
+    timeout_s: float
+    max_retries: int
+    retry_base_delay_s: float
+
+
+@dataclass(frozen=True)
 class SpeechConfig:
     """Configuration for the Google Cloud Speech-to-Text adapter."""
 
@@ -91,7 +104,9 @@ class AppConfig:
     """Top-level validated application configuration."""
 
     schema_version: int
+    llm_provider: str
     gemini: GeminiConfig
+    ollama: OllamaConfig
     speech: SpeechConfig
     audio: AudioConfig
     hotkeys: HotkeyConfig
