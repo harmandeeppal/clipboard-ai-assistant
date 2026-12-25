@@ -1,1 +1,0 @@
-# config package for AI Text Assistant

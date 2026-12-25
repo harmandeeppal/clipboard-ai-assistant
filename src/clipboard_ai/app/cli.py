@@ -1,0 +1,230 @@
+"""Command-line entry point for Clipboard AI Assistant."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import signal
+import sys
+import threading
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from clipboard_ai.app.factory import build_live_assistant, build_offline_assistant
+from clipboard_ai.app.logging_setup import configure_logging
+from clipboard_ai.config.loader import load_config, validate_live_credentials
+from clipboard_ai.domain.errors import ClipboardAIError
+from clipboard_ai.domain.models import ActionStatus, PopupSubmission
+from clipboard_ai.platform.hotkeys import KeyboardHotkeyBackend
+from clipboard_ai.providers.mocks import InMemoryStatusSink
+from clipboard_ai.ui.tray import NullTrayController, SystemTrayController
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from clipboard_ai.config.models import AppConfig
+
+logger = logging.getLogger(__name__)
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="clipboard-ai",
+        description="Voice- and hotkey-driven desktop clipboard AI assistant.",
+    )
+    parser.add_argument("--config", type=Path, default=None, help="Path to JSON configuration file.")
+    parser.add_argument("--demo", action="store_true", help="Run an offline end-to-end demo using mocks.")
+    parser.add_argument(
+        "--check-config",
+        action="store_true",
+        help="Validate configuration schema and report credential readiness without API calls.",
+    )
+    parser.add_argument(
+        "--refine-text",
+        type=str,
+        default=None,
+        help="Refine text directly in headless mode (use '-' to read from stdin).",
+    )
+    parser.add_argument("--command", type=str, default=None, help="Instruction used with --refine-text.")
+    parser.add_argument("--mock", action="store_true", help="Use offline mock provider with --refine-text.")
+    parser.add_argument("--no-tray", action="store_true", help="Disable system tray icon in live mode.")
+    return parser
+
+
+def _run_demo(config: AppConfig) -> int:
+    sample_text = "hey team pls send the q3 report asap thanks!"
+    assistant, clipboard, sink = build_offline_assistant(
+        config,
+        selected_text=sample_text,
+        transcripts=["meeting notes captured offline", "make this more professional"],
+        popup_submission=PopupSubmission(command="summarize in one sentence", cancelled=False, used_voice=False),
+    )
+
+    print("Clipboard AI Assistant — Offline Demo")
+    print("=" * 42)
+    dictation = assistant.dictate()
+    print(f"1. Dictation       [{dictation.status.value}] -> {dictation.output_text!r}")
+
+    clipboard.selected_text = sample_text
+    voice_refine = assistant.refine_selection_by_voice()
+    print(
+        f"2. Voice Refine    [{voice_refine.status.value}] ({voice_refine.command!r}) -> {voice_refine.output_text!r}"
+    )
+
+    clipboard.selected_text = "First sentence is here. Second sentence adds detail."
+    popup_refine = assistant.refine_selection_with_popup()
+    print(
+        f"3. Popup Refine    [{popup_refine.status.value}] ({popup_refine.command!r}) -> {popup_refine.output_text!r}"
+    )
+
+    assistant.toggle_paused()
+    paused_attempt = assistant.dictate()
+    assistant.toggle_paused()
+    print(f"4. Pause Gate      [{paused_attempt.status.value}] -> {paused_attempt.message}")
+    print(f"Status events recorded: {len(sink.events)}")
+    print("=" * 42)
+
+    all_ok = (
+        dictation.status is ActionStatus.SUCCEEDED
+        and voice_refine.status is ActionStatus.SUCCEEDED
+        and popup_refine.status is ActionStatus.SUCCEEDED
+        and paused_attempt.status is ActionStatus.PAUSED
+    )
+    return 0 if all_ok else 1
+
+
+def _run_check_config(config: AppConfig) -> int:
+    print(f"Config schema v{config.schema_version} valid.")
+    print(f"Gemini model: {config.gemini.model} ({config.gemini.base_url})")
+    print(
+        f"Hotkeys: dictate={config.hotkeys.dictate}, "
+        f"refine_voice={config.hotkeys.refine_voice}, "
+        f"refine_popup={config.hotkeys.refine_popup}"
+    )
+    issues = validate_live_credentials(config)
+    if issues:
+        print("Live credential checks:")
+        for issue in issues:
+            print(f"  - {issue}")
+        print("Offline --demo mode is ready with zero credentials.")
+        return 0
+    print("All live credentials appear configured.")
+    return 0
+
+
+def _run_headless_refine(config: AppConfig, *, text: str, command: str, use_mock: bool) -> int:
+    resolved_text = sys.stdin.read() if text == "-" else text
+    if use_mock:
+        assistant, _, _ = build_offline_assistant(config)
+    else:
+        assistant = build_live_assistant(config, status_sink=InMemoryStatusSink(), require_stt=False)
+    result = assistant.refine_text(text=resolved_text, command=command)
+    if result.status is ActionStatus.SUCCEEDED and result.output_text is not None:
+        print(result.output_text)
+        return 0
+    print(f"Error [{result.status.value}]: {result.message}", file=sys.stderr)
+    return 1
+
+
+def _run_live_daemon(config: AppConfig, *, disable_tray: bool) -> int:
+    stop_event = threading.Event()
+    assistant_holder: list[object] = []
+
+    def request_shutdown() -> None:
+        stop_event.set()
+
+    def toggle_pause() -> bool:
+        from clipboard_ai.app.assistant import ClipboardAssistant
+
+        if assistant_holder and isinstance(assistant_holder[0], ClipboardAssistant):
+            return assistant_holder[0].toggle_paused()
+        return False
+
+    def open_popup() -> None:
+        from clipboard_ai.app.assistant import ClipboardAssistant
+
+        if assistant_holder and isinstance(assistant_holder[0], ClipboardAssistant):
+            threading.Thread(
+                target=assistant_holder[0].refine_selection_with_popup,
+                daemon=True,
+                name="hotkey-popup-worker",
+            ).start()
+
+    tray: SystemTrayController | NullTrayController
+    if config.ui.tray_enabled and not disable_tray:
+        tray = SystemTrayController(
+            title=config.ui.popup_title,
+            on_toggle_pause=toggle_pause,
+            on_open_popup=open_popup,
+            on_quit=request_shutdown,
+        )
+    else:
+        tray = NullTrayController()
+
+    assistant = build_live_assistant(config, status_sink=tray, require_stt=True)
+    assistant_holder.append(assistant)
+
+    hotkeys = KeyboardHotkeyBackend()
+    hotkeys.register(
+        config.hotkeys.dictate,
+        lambda: threading.Thread(target=assistant.dictate, daemon=True, name="hotkey-dictate").start(),
+    )
+    hotkeys.register(
+        config.hotkeys.refine_voice,
+        lambda: threading.Thread(
+            target=assistant.refine_selection_by_voice, daemon=True, name="hotkey-refine-voice"
+        ).start(),
+    )
+    hotkeys.register(config.hotkeys.refine_popup, open_popup)
+
+    def _signal_handler(_signum: int, _frame: object) -> None:
+        stop_event.set()
+
+    signal.signal(signal.SIGINT, _signal_handler)
+    signal.signal(signal.SIGTERM, _signal_handler)
+
+    if isinstance(tray, SystemTrayController):
+        tray.start()
+
+    print("Clipboard AI Assistant running.")
+    print(f"  Dictate:       {config.hotkeys.dictate}")
+    print(f"  Voice Refine:  {config.hotkeys.refine_voice}")
+    print(f"  Popup Refine:  {config.hotkeys.refine_popup}")
+    print("Press Ctrl+C (or use the system tray Quit item) to exit.")
+
+    try:
+        hotkeys.wait(stop_event)
+    finally:
+        hotkeys.unregister_all()
+        tray.stop()
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Parse CLI arguments and dispatch the requested assistant mode."""
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    if args.refine_text is not None and not args.command:
+        print("Error: --command is required when using --refine-text.", file=sys.stderr)
+        return 2
+
+    try:
+        config = load_config(args.config)
+        secrets = (config.gemini.api_key,) if config.gemini.api_key else ()
+        configure_logging(config.logging.level, secrets=secrets)
+
+        if args.demo:
+            return _run_demo(config)
+        if args.check_config:
+            return _run_check_config(config)
+        if args.refine_text is not None:
+            return _run_headless_refine(config, text=args.refine_text, command=args.command, use_mock=args.mock)
+        return _run_live_daemon(config, disable_tray=args.no_tray)
+    except ClipboardAIError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

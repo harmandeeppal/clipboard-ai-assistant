@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to `clipboard_ai_assistant` are recorded here in reverse chronological order.
+
+## Unreleased
+
+### Added (`P1-01`, `P1-02`)
+- Replaced monolithic `src/ai_assistant.py` and duplicate `config/config.py` with protocol-driven bounded contexts under `src/clipboard_ai/` (`domain`, `config`, `providers`, `platform`, `ui`, `app`).
+- Added `pyproject.toml` with optional dependency extras (`voice`, `desktop`, `all`, `dev`), `ruff` lint/format config, and `pytest` config.
+- Added validated `config/default_config.json` (`schema_version: 1`) with range checks, hotkey uniqueness validation, and `require_safe_base_url()` enforcement.
+- Added `GeminiLLMProvider` with `x-goog-api-key` header auth, `systemInstruction` + XML delimiter framing with closing-tag escaping, and bounded exponential backoff retries with jitter.
+- Added `GoogleCloudSTTProvider`, `PyAudioRecorder`, `SystemClipboardBackend` (restores original clipboard in `finally`), and `KeyboardHotkeyBackend` with lazy optional imports.
+- Added `PopupSessionState` + `TkinterCommandPopup` (voice, text, and hybrid modes) and `SystemTrayController` / `NullTrayController`.
+- Added `SecretRedactingFilter` (formats log message before scrubbing secrets) and `session_id`/`action_id` context binding.
+- Added CLI (`--demo`, `--check-config`, `--refine-text`, `--mock`, `--no-tray`) and updated `launch.py` / `launch.bat`.
+- Added 52 deterministic offline tests under `tests/unit/` and `tests/integration/`.
+- Added `tools/dev/Invoke-TestSuite.ps1`, `tools/dev/Install-GitHooks.ps1`, `tools/dev/git-hooks/pre-push`, `tools/dev/smoke_live_audio.py`, `.github/workflows/test-suite.yml`, and `.github/pull_request_template.md`.
+- Rewrote `README.md` for portfolio presentation with accurate features, Mermaid architecture diagram, and quickstart instructions.
+
+### Security & CI (`P0-01`, `P1-02`)
+- Purged legacy `.env` from all Git history (`git filter-branch` + `git reflog expire` + `git gc --prune=now --aggressive`); verified `0` commits reference `.env` while keeping local `.env` intact.
+- Added uploadable GitHub Repository Rulesets in `.github/rulesets/development.json` and `.github/rulesets/main.json` referencing the 4 verified `Test Suite` check-run contexts (`ubuntu-latest`/`windows-latest` x Python `3.12`/`3.13`, `integration_id: 15368`).
+
+### Verified (`P1-01`, `P1-02`)
+- `powershell -ExecutionPolicy Bypass -File .\tools\dev\Invoke-TestSuite.ps1`:
+  - `ruff check .` — All checks passed.
+  - `ruff format --check .` — 55 files already formatted.
+  - `pytest -v` — 52 passed in 0.81s.
+  - `python -m clipboard_ai --demo` — exited 0.
+- `NOT RUN: tools/dev/smoke_live_audio.py` (requires physical microphone and rotated cloud credentials).
+
+### Removed (`P1-01`)
+- Removed legacy `src/ai_assistant.py`, `src/__init__.py`, `config/config.py`, `config/__init__.py`, `launch_admin.bat`, `requirements.txt`, and broken interactive scripts in `tests/`.
+
+### Added (`P0-01`)
+- Added root `AGENTS.md` as single-source project memory for coding agents.
+- Added tailored standards under `docs/standards/`: `design-principles.md`, `engineering-standards.md`, `operations-security.md`, `testing.md`, and `agent-workflow.md`.
+- Added `docs/README.md`, `docs/architecture/architecture.md`, `docs/architecture/adr/adr-001-modular-protocol-architecture.md`, `docs/architecture/adr/adr-002-security-and-prompt-isolation.md`, and `docs/plan/roadmap.md`.
+- Added `.env.example` (placeholders only) and `.gitattributes` line-ending policy.
+
+### Security (`P0-01`)
+- Untracked `.env` from Git index (`git rm --cached .env`) while preserving the local file on disk.
+- Removed accidental `*` wildcard and blanket `*.json` ignore from `.gitignore` while keeping `.env` and `config/credentials/` ignored.
