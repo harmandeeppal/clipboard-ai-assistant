@@ -17,6 +17,10 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 - Added `tools/dev/Invoke-TestSuite.ps1`, `tools/dev/Install-GitHooks.ps1`, `tools/dev/git-hooks/pre-push`, `tools/dev/smoke_live_audio.py`, `.github/workflows/test-suite.yml`, and `.github/pull_request_template.md`.
 - Rewrote `README.md` for portfolio presentation with accurate features, Mermaid architecture diagram, and quickstart instructions.
 
+### Security & CI (`P0-01`, `P1-02`)
+- Purged legacy `.env` from all Git history (`git filter-branch` + `git reflog expire` + `git gc --prune=now --aggressive`); verified `0` commits reference `.env` while keeping local `.env` intact.
+- Added uploadable GitHub Repository Rulesets in `.github/rulesets/development.json` and `.github/rulesets/main.json` referencing the 4 verified `Test Suite` check-run contexts (`ubuntu-latest`/`windows-latest` x Python `3.12`/`3.13`, `integration_id: 15368`).
+
 ### Verified (`P1-01`, `P1-02`)
 - `powershell -ExecutionPolicy Bypass -File .\tools\dev\Invoke-TestSuite.ps1`:
   - `ruff check .` — All checks passed.
