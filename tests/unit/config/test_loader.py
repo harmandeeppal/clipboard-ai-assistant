@@ -78,3 +78,25 @@ def test_validate_live_credentials_reports_missing_and_valid(tmp_path: Path):
         }
     )
     assert validate_live_credentials(cfg_ok) == []
+
+
+def test_ollama_provider_overrides_and_skips_gemini_key_check(tmp_path: Path):
+    creds_file = tmp_path / "creds.json"
+    creds_file.write_text("{}", encoding="utf-8")
+    cfg = load_config(
+        environ={
+            "CLIPBOARD_AI_LLM_PROVIDER": "ollama",
+            "CLIPBOARD_AI_OLLAMA_BASE_URL": "http://localhost:11434",
+            "CLIPBOARD_AI_OLLAMA_MODEL": "mistral",
+            "GOOGLE_APPLICATION_CREDENTIALS": str(creds_file),
+        }
+    )
+    assert cfg.llm_provider == "ollama"
+    assert cfg.ollama.base_url == "http://localhost:11434"
+    assert cfg.ollama.model == "mistral"
+    assert validate_live_credentials(cfg) == []
+
+
+def test_rejects_invalid_llm_provider():
+    with pytest.raises(ConfigError, match="llm_provider"):
+        load_config(environ={"CLIPBOARD_AI_LLM_PROVIDER": "unknown"})

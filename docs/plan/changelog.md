@@ -4,6 +4,24 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Added (`P2-01`, `P2-03`)
+- Extracted shared XML delimiter prompt framing into `src/clipboard_ai/providers/prompting.py`.
+- Added local `OllamaLLMProvider` (`src/clipboard_ai/providers/ollama.py`) over `requests` reusing `require_safe_base_url()` and bounded retry/backoff with zero extra dependencies.
+- Added `llm_provider` (`gemini` | `ollama`) and `ollama` config section in `config/default_config.json`, `CLIPBOARD_AI_LLM_PROVIDER` / `CLIPBOARD_AI_OLLAMA_*` env overrides, and `--provider {gemini,ollama}` CLI flag.
+- Added strict `mypy` configuration (`pyproject.toml`, `types-requests`) and enforced `mypy src` in `Invoke-TestSuite.ps1`, `pre-push`, and GitHub Actions CI.
+- Added CI, Python, `ruff`, and `mypy strict` badges to `README.md`, added ADR-003, updated `architecture.md`, and marked `DEBT-01` and `DEBT-02` resolved in `roadmap.md`.
+
+### Verified (`P2-01`, `P2-03`)
+- `powershell -ExecutionPolicy Bypass -File .\tools\dev\Invoke-TestSuite.ps1`:
+  - `ruff check .` — All checks passed.
+  - `ruff format --check .` — 59 files already formatted.
+  - `mypy src` — Success: no issues found in 28 source files.
+  - `pytest -v` — 59 passed in 2.81s.
+  - `python -m clipboard_ai --demo` — exited 0.
+
+### Fixed (`P1-03`)
+- Updated default Gemini model in `config/default_config.json`, `.env.example`, and `README.md` from `gemini-2.5-flash` (deprecated for new keys with HTTP 404) to `gemini-3.5-flash-lite` after live API verification.
+
 ### Added (`P1-01`, `P1-02`)
 - Replaced monolithic `src/ai_assistant.py` and duplicate `config/config.py` with protocol-driven bounded contexts under `src/clipboard_ai/` (`domain`, `config`, `providers`, `platform`, `ui`, `app`).
 - Added `pyproject.toml` with optional dependency extras (`voice`, `desktop`, `all`, `dev`), `ruff` lint/format config, and `pytest` config.

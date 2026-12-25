@@ -1,8 +1,9 @@
 {
   "schema_version": 1,
+  "llm_provider": "gemini",
   "gemini": {
     "base_url": "https://generativelanguage.googleapis.com",
-    "model": "gemini-2.5-flash",
+    "model": "gemini-3.5-flash-lite",
     "api_key_env": "GEMINI_API_KEY",
     "temperature": 0.4,
     "top_k": 40,
@@ -10,6 +11,15 @@
     "max_output_tokens": 1024,
     "timeout_s": 30.0,
     "max_retries": 2,
+    "retry_base_delay_s": 0.5
+  },
+  "ollama": {
+    "base_url": "http://127.0.0.1:11434",
+    "model": "llama3.2",
+    "temperature": 0.4,
+    "max_output_tokens": 1024,
+    "timeout_s": 60.0,
+    "max_retries": 1,
     "retry_base_delay_s": 0.5
   },
   "speech": {

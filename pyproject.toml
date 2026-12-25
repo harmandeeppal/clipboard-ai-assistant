@@ -28,8 +28,10 @@ all = [
     "clipboard-ai-assistant[voice,desktop]",
 ]
 dev = [
+    "mypy>=1.14.0",
     "pytest>=8.3.0",
     "ruff>=0.11.0",
+    "types-requests>=2.32.0",
 ]
 
 [project.scripts]
@@ -45,6 +47,16 @@ where = ["src"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-ra"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["keyboard", "pyperclip", "pystray", "PIL", "PIL.*", "pyaudio", "google.*"]
+ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 120

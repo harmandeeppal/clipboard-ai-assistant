@@ -26,6 +26,10 @@ try {
     & $PythonExe -m ruff format --check .
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+    Write-Host '==> Running mypy src...' -ForegroundColor Cyan
+    & $PythonExe -m mypy src
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
     Write-Host '==> Running pytest...' -ForegroundColor Cyan
     & $PythonExe -m pytest -v
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

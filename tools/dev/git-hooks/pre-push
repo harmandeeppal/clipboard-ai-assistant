@@ -25,6 +25,7 @@ elif command -v powershell.exe >/dev/null 2>&1; then
 else
     .venv/bin/python -m ruff check .
     .venv/bin/python -m ruff format --check .
+    .venv/bin/python -m mypy src
     .venv/bin/python -m pytest -v
     .venv/bin/python -m clipboard_ai --demo
 fi
