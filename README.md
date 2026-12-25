@@ -1,180 +1,136 @@
-# AI Text Assistant - AutoHotkey Alternative
+# Clipboard AI Assistant
 
-A Python script that replicates the functionality of an AutoHotkey-based AI text assistant. It runs continuously in the background and listens for a global hotkey to process selected text using Google's Gemini AI.
+A security-hardened, modular Python 3.12+ desktop assistant for voice dictation and hotkey-driven AI text refinement. Highlight text in any application, speak or type an editing instruction, and replace the selection via Google Gemini — while preserving the user's original clipboard.
 
-## Features
+Built with strict protocol-based dependency injection, defense-in-depth prompt isolation, automatic secret scrubbing in logs, lazy optional imports, and a fast deterministic offline test suite.
 
-- **Global Hotkey Detection**: Works with `Ctrl+Alt+Right Arrow` from any application
-- **Automatic Text Selection**: Copies selected text and replaces it with AI-generated content
-- **Voice & Text Input**: Real-time voice recording or text input with popup display
-- **Google Gemini Integration**: Uses the latest Gemini 1.5 Flash model
-- **System Tray Integration**: Minimize to system tray with easy access controls
-- **Lightweight Popup**: Minimal, sleek popup similar to Windows speech recognizer
-- **Improved Hotkeys**: Use Enter key to finish voice recording (instead of Ctrl+Alt+Left Arrow)
-- **Error Handling**: Comprehensive error handling and user feedback
-- **Background Operation**: Runs silently without interfering with other applications
-- **Organized Structure**: Clean project organization with separate config and source files
+## Engineering Highlights
 
-## Installation
+- **Clean Hexagonal / Protocol Architecture:** Workflows in `src/clipboard_ai/app/assistant.py` depend solely on small `typing.Protocol` interfaces (`LLMProvider`, `SpeechToTextProvider`, `AudioRecorder`, `ClipboardBackend`, `HotkeyBackend`, `CommandPopup`, `StatusSink`) and frozen dataclasses — zero direct coupling to HTTP, GUI, or OS libraries.
+- **Security by Design:**
+  - Gemini API keys are transmitted exclusively in the `x-goog-api-key` HTTP header (never `?key=` URL query strings).
+  - Outbound base URLs pass `require_safe_base_url()` (`https://`, or `http://` to loopback only).
+  - Untrusted clipboard text and voice transcripts are isolated from `systemInstruction` inside XML delimiters with closing-tag breakout escaping.
+  - `SecretRedactingFilter` scrubs API keys, `x-goog-api-key` headers, `?key=` parameters, and `Bearer` tokens across formatted log messages.
+  - Least-privilege launch (`launch.py` / `launch.bat`) with no blind Administrator elevation wrapper.
+- **Privacy & Clipboard Safety:** Microphone remains off until explicit user trigger; no raw audio or clipboard text is persisted to disk; original clipboard contents are always restored inside `try/finally` blocks.
+- **Resilience & Concurrency:** Non-blocking `threading.Lock` rejects overlapping hotkey triggers (`ActionStatus.BUSY`); bounded exponential backoff with jitter retries only transient failures (`429`, `5xx`, timeouts, connection errors); audio streams always close cleanly on error.
+- **Deterministic Offline Verification:** 52 unit and integration tests plus an end-to-end `--demo` mode run without a microphone, display server, API key, or network connection.
 
-### 1. Install Python Dependencies
+## Architecture
 
-```bash
-pip install -r requirements.txt
+```mermaid
+flowchart LR
+    CLI["app.cli / app.factory"] --> Assistant["app.assistant (ClipboardAssistant)"]
+    CLI --> Config["config.loader"]
+    CLI --> Logging["app.logging_setup"]
+    Assistant --> Domain["domain (models, errors, protocols)"]
+    Providers["providers (Gemini, Google STT, Mocks)"] -. implements .-> Domain
+    Platform["platform (Audio, Clipboard, Hotkeys)"] -. implements .-> Domain
+    UI["ui (Popup, Tray)"] -. implements .-> Domain
+    CLI --> Providers
+    CLI --> Platform
+    CLI --> UI
 ```
 
-Or install manually:
-```bash
-pip install keyboard pyperclip requests speech_recognition pyaudio pystray pillow
+See [docs/architecture/architecture.md](docs/architecture/architecture.md) and ADRs in `docs/architecture/adr/` for full design details.
+
+## Features & Default Hotkeys
+
+| Mode | Default Hotkey | Behaviour |
+|---|---|---|
+| **Voice Dictation** | `ctrl+alt+space` | Records speech, transcribes via Google Cloud STT, inserts text at cursor |
+| **Voice Refinement** | `ctrl+alt+right` | Captures selected text, listens for a voice command, refines with Gemini, replaces selection |
+| **Hybrid Popup Refinement** | `ctrl+alt+p` | Opens a lightweight topmost Tkinter popup supporting voice, typed, or hybrid commands (`Enter` applies, `Esc` cancels) |
+| **System Tray** | Enabled by default | Shows live state (`ready`, `listening`, `processing`, `paused`, `error`) with Pause/Resume, Open Command Popup, and Quit |
+| **Headless CLI & Demo** | `python -m clipboard_ai` | Run `--demo`, `--check-config`, or `--refine-text` (with optional `--mock` and stdin `-`) |
+
+## Quickstart
+
+### 1. Create a virtual environment and install dependencies
+
+```powershell
+python -m venv .venv
+# Lightweight core + test/lint tooling (works anywhere, no audio/GUI deps required)
+.venv\Scripts\python.exe -m pip install -e ".[dev]"
+
+# Optional: full desktop + voice hardware support
+.venv\Scripts\python.exe -m pip install -e ".[all,dev]"
 ```
 
-**Note for pyaudio**: This package may require additional system dependencies:
-- **Ubuntu/Debian**: `sudo apt-get install portaudio19-dev python3-pyaudio`
-- **macOS**: `brew install portaudio`
-- **Windows**: Should work directly with pip
+### 2. Try the offline demo (zero API keys or hardware required)
 
-### 2. Get Google Gemini API Key
-
-1. Visit [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Sign in with your Google account
-3. Create a new API key
-4. Copy the API key
-
-### 3. Configure the Script
-
-1. Open `config/settings.py` in a text editor
-2. Find the line: `GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"`
-3. Replace `"YOUR_GEMINI_API_KEY"` with your actual API key
-4. Save the file
-
-## Usage
-
-### Running the Script
-
-**Option 1: Using the launcher (Recommended)**
-```bash
-python launch.py
+```powershell
+.venv\Scripts\python.exe -m clipboard_ai --demo
 ```
 
-**Option 2: Using the batch file (Windows)**
-```bash
-launch.bat
+Example output:
+
+```text
+Clipboard AI Assistant — Offline Demo
+==========================================
+1. Dictation       [succeeded] -> 'meeting notes captured offline'
+2. Voice Refine    [succeeded] ('make this more professional') -> 'Hey team pls send the q3 report asap thanks.'
+3. Popup Refine    [succeeded] ('summarize in one sentence') -> 'First sentence is here.'
+4. Pause Gate      [paused] -> Assistant is paused.
+Status events recorded: 12
+==========================================
 ```
 
-**Option 3: Direct execution**
-```bash
-python src/ai_assistant.py
+### 3. Configure live credentials
+
+```powershell
+Copy-Item .env.example .env
 ```
 
-The script will:
-1. Check dependencies and API key configuration
-2. Display startup information
-3. Run silently in the background (no visible window)
-4. Listen for the hotkey to show lightweight popup
-5. Appear in the system tray for easy access
+Set `GEMINI_API_KEY` and `GOOGLE_APPLICATION_CREDENTIALS` in `.env` (gitignored). Then verify readiness without making API calls:
 
-### Using the Assistant
+```powershell
+.venv\Scripts\python.exe -m clipboard_ai --check-config
+```
 
-#### **Hold-to-Record Mode (Recommended)**
-1. **Select Text**: Highlight any text in any application
-2. **Hold Hotkey**: Hold `Ctrl+Alt+Right Arrow` to start recording
-3. **Speak Command**: Speak your command while holding the key
-4. **Release Key**: Release the key to automatically process the command
-5. **Get Results**: The AI will process your text and replace the selection
+### 4. Run the assistant
 
-#### **Popup Mode (Alternative)**
-1. **Select Text**: Highlight any text in any application
-2. **Trigger Hotkey**: Press `Ctrl+Alt+Right Arrow` once
-3. **Enter Command**: 
-   - **Voice**: Start speaking immediately (voice will appear in the text area)
-   - **Text**: Type your command directly in the text area
-   - **Both**: You can mix voice and text input seamlessly
-4. **Process**: Press `Enter` to process the command
-5. **Get Results**: The AI will process your text and replace the selection
+```powershell
+# Desktop mode with hotkeys + system tray
+.\launch.bat
+# or: .venv\Scripts\python.exe -m clipboard_ai
 
-### System Tray Controls
+# Headless text refinement
+.venv\Scripts\python.exe -m clipboard_ai --refine-text "pls send update!" --command "make professional" --mock
+```
 
-The application runs in the system tray with the following options:
-- **Show**: Bring the main window to the front
-- **Minimize**: Hide the main window to the tray
-- **Quit**: Exit the application completely
+## Configuration
 
-The main window includes:
-- **Minimize Button**: Hide to system tray
-- **Close Button**: Exit the application
-- **Status Display**: Shows current operation status
+Static defaults live in [config/default_config.json](config/default_config.json) (`schema_version: 1`) and are strictly validated on load. Supported environment overrides:
 
-### Example Voice Commands
+- `GEMINI_API_KEY` — Gemini REST API key (read from env, sent via `x-goog-api-key` header)
+- `GOOGLE_APPLICATION_CREDENTIALS` — path to Google Cloud Speech service-account JSON
+- `CLIPBOARD_AI_GEMINI_MODEL` — optional model override (default: `gemini-2.5-flash`)
+- `CLIPBOARD_AI_LOG_LEVEL` — optional log level override (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`)
 
-You can speak any of these commands naturally:
+## Development & Verification
 
-- **"Rewrite this more professionally"**
-- **"Fix grammar and spelling"**
-- **"Make this shorter"**
-- **"Translate to Spanish"**
-- **"Summarize this text"**
-- **"Make this more casual"**
-- **"Add more detail to this"**
-- **"Change the tone to be more formal"**
-- **"Explain this in simpler terms"**
+```powershell
+# Install repo-managed pre-push hook (blocks direct pushes to main/dev and runs suite)
+powershell -ExecutionPolicy Bypass -File .\tools\dev\Install-GitHooks.ps1
 
-**Input Tips:**
-- A lightweight popup appears when you press `Ctrl+Alt+Right Arrow`
-- Voice recording starts automatically when the popup opens
-- **Voice Input**: Speak clearly and see real-time transcription
-- **Text Input**: Type directly (stops voice recording automatically)
-- **Mixed Input**: You can speak and type in the same session
-- Press `Enter` to execute the command (popup closes automatically)
-- Press `Escape` to cancel and close the popup
-- The system automatically adjusts for ambient noise
+# Run full automated verification (ruff check, ruff format --check, pytest, --demo)
+powershell -ExecutionPolicy Bypass -File .\tools\dev\Invoke-TestSuite.ps1
+```
 
-## Stopping the Script
+GitHub Actions (`.github/workflows/test-suite.yml`) runs the same checks on `ubuntu-latest` and `windows-latest` across Python 3.12 and 3.13.
 
-**Option 1: Using the GUI**
-- Click the "Close" button in the main window, or
-- Right-click the system tray icon and select "Quit"
+## Documentation & Standards
 
-**Option 2: Using the terminal**
-- Press `Ctrl+C` in the terminal where the script is running, or
-- Close the terminal window
+- [AGENTS.md](AGENTS.md) — canonical rules for AI coding agents and contributors
+- [docs/README.md](docs/README.md) — documentation index and reading order
+- [docs/standards/](docs/standards/) — design principles, engineering standards, operations/security, testing, and agent workflow
+- [docs/architecture/architecture.md](docs/architecture/architecture.md) — architecture & diagrams
+- [docs/plan/roadmap.md](docs/plan/roadmap.md) — roadmap & engineering debt register
+- [docs/plan/changelog.md](docs/plan/changelog.md) — change history
 
-## Troubleshooting
+## Security & Privacy Notes
 
-### Common Issues
-
-1. **"Missing dependency" error**
-   - Run: `pip install keyboard pyperclip requests`
-
-2. **"Please configure your Gemini API key"**
-   - Make sure you've replaced `YOUR_GEMINI_API_KEY` with your actual API key
-
-3. **Hotkey not working**
-   - Make sure the script is running and no other application is using the same hotkey
-   - On some systems, you may need to run as administrator
-
-4. **Dialog not appearing**
-   - Make sure no other application is blocking the popup
-   - Try clicking on the taskbar icon of the script
-
-5. **API errors**
-   - Check your internet connection
-   - Verify your API key is correct and has sufficient quota
-   - Check the Google AI Studio for any service issues
-
-### System Requirements
-
-- **Operating System**: Windows, macOS, or Linux
-- **Python**: 3.7 or higher
-- **Internet Connection**: Required for API calls
-- **Permissions**: May require administrator privileges for global hotkeys on some systems
-
-## Security Notes
-
-- Your API key is stored in plain text in the script file
-- Keep your API key secure and don't share it
-- The script only sends text to Google's servers when you explicitly trigger it
-- No data is stored locally beyond the current session
-
-## License
-
-This project is provided as-is for educational and personal use.
+- Never commit `.env` or service-account JSON files under `config/credentials/`.
+- Manual hardware smoke testing lives in `tools/dev/smoke_live_audio.py` and is not executed in automated CI (`NOT RUN:` without microphone and cloud credentials).

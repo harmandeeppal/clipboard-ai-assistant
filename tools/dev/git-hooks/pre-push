@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+
+# Refuse direct pushes to protected branches.
+while read -r local_ref local_sha remote_ref remote_sha; do
+    case "$remote_ref" in
+        refs/heads/main|refs/heads/dev)
+            echo "ERROR: Direct pushes to $remote_ref are blocked. Open a pull request instead." >&2
+            exit 1
+            ;;
+    esac
+done
+
+# Refuse pushes from a dirty working tree.
+if [ -n "$(git status --porcelain)" ]; then
+    echo "ERROR: Working tree has uncommitted changes. Commit or stash before pushing." >&2
+    exit 1
+fi
+
+# Run the repository verification suite.
+if command -v pwsh >/dev/null 2>&1; then
+    pwsh -NoProfile -ExecutionPolicy Bypass -File tools/dev/Invoke-TestSuite.ps1
+elif command -v powershell.exe >/dev/null 2>&1; then
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/dev/Invoke-TestSuite.ps1
+else
+    .venv/bin/python -m ruff check .
+    .venv/bin/python -m ruff format --check .
+    .venv/bin/python -m pytest -v
+    .venv/bin/python -m clipboard_ai --demo
+fi

@@ -1,6 +1,3 @@
-# Created by venv; see https://docs.python.org/3/library/venv.html
-*
-
 # Python
 __pycache__/
 *.py[cod]
@@ -23,22 +20,32 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtual Environment
+# Virtual environments
+.venv/
 venv/
 ENV/
 
-# Environment variables
-.env
-.venv
+# Tooling caches & coverage
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# Credentials
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
 config/credentials/
-*.json
 *.key
 *.pem
 
-# IDE
+# Logs
+*.log
+
+# IDE & OS
 .vscode/
 .idea/
 *.swp
 *.swo
+Thumbs.db
+.DS_Store

@@ -1,0 +1,80 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from clipboard_ai.config.loader import default_config_path, load_config, validate_live_credentials
+from clipboard_ai.domain.errors import ConfigError, UnsafeUrlError
+
+
+def _write_config(tmp_path: Path, data: dict) -> Path:
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return path
+
+
+def _valid_raw_config() -> dict:
+    return json.loads(default_config_path().read_text(encoding="utf-8"))
+
+
+def test_load_default_config_with_env_overrides():
+    cfg = load_config(
+        environ={
+            "GEMINI_API_KEY": "test-key-123456",
+            "CLIPBOARD_AI_GEMINI_MODEL": "gemini-2.5-pro",
+            "CLIPBOARD_AI_LOG_LEVEL": "debug",
+        }
+    )
+    assert cfg.schema_version == 1
+    assert cfg.gemini.api_key == "test-key-123456"
+    assert cfg.gemini.model == "gemini-2.5-pro"
+    assert cfg.logging.level == "DEBUG"
+
+
+def test_rejects_bad_schema_version(tmp_path: Path):
+    raw = _valid_raw_config()
+    raw["schema_version"] = 2
+    with pytest.raises(ConfigError, match="schema_version"):
+        load_config(_write_config(tmp_path, raw), environ={})
+
+
+def test_rejects_invalid_temperature_and_tokens(tmp_path: Path):
+    raw = _valid_raw_config()
+    raw["gemini"]["temperature"] = 2.5
+    with pytest.raises(ConfigError, match="temperature"):
+        load_config(_write_config(tmp_path, raw), environ={})
+
+    raw = _valid_raw_config()
+    raw["gemini"]["max_output_tokens"] = 0
+    with pytest.raises(ConfigError, match="max_output_tokens"):
+        load_config(_write_config(tmp_path, raw), environ={})
+
+
+def test_rejects_duplicate_hotkeys(tmp_path: Path):
+    raw = _valid_raw_config()
+    raw["hotkeys"]["refine_voice"] = raw["hotkeys"]["dictate"]
+    with pytest.raises(ConfigError, match="distinct"):
+        load_config(_write_config(tmp_path, raw), environ={})
+
+
+def test_rejects_remote_http_base_url(tmp_path: Path):
+    raw = _valid_raw_config()
+    raw["gemini"]["base_url"] = "http://example.com"
+    with pytest.raises(UnsafeUrlError):
+        load_config(_write_config(tmp_path, raw), environ={})
+
+
+def test_validate_live_credentials_reports_missing_and_valid(tmp_path: Path):
+    cfg_missing = load_config(environ={})
+    issues = validate_live_credentials(cfg_missing)
+    assert len(issues) == 2
+
+    creds_file = tmp_path / "creds.json"
+    creds_file.write_text("{}", encoding="utf-8")
+    cfg_ok = load_config(
+        environ={
+            "GEMINI_API_KEY": "real-looking-key-value",
+            "GOOGLE_APPLICATION_CREDENTIALS": str(creds_file),
+        }
+    )
+    assert validate_live_credentials(cfg_ok) == []
