@@ -5,6 +5,8 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 ## Unreleased
 
 ### Improved (`P2-04`)
+- Registered global hotkeys with `trigger_on_release=True` and per-combo debouncing (`0.35s`) in `KeyboardHotkeyBackend` to eliminate OS key-repeat floods and modifier collisions.
+- Propagated `session_id` into hotkey worker threads via `bind_action_context(action_id, session_id=...)`, downgraded busy-lock skips to `DEBUG`, and added concise non-sensitive `INFO` start/completion logs.
 - Added stdlib RMS energy silence auto-stop (end-of-speech VAD with ambient noise calibration, `silence_timeout_s`, `no_speech_timeout_s`, `min_speech_ms`) and `Esc` early-stop polling to `PyAudioRecorder`.
 - Updated `tools/dev/smoke_live_audio.py` to print per-stage timings (record, STT, Gemini) and transcripts without pasting into the terminal.
 - Added unit tests for `compute_pcm16_rms`, trailing-silence auto-stop, no-speech timeout, `should_stop`, and VAD config validation.
