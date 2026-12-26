@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from clipboard_ai.domain.errors import ClipboardAIError
 
 if TYPE_CHECKING:
-    import threading
     from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
@@ -17,7 +18,13 @@ logger = logging.getLogger(__name__)
 class _KeyboardModule(Protocol):
     """Minimal subset of the ``keyboard`` module used by this adapter."""
 
-    def add_hotkey(self, hotkey: str, callback: Callable[[], None]) -> object: ...
+    def add_hotkey(
+        self,
+        hotkey: str,
+        callback: Callable[[], None],
+        *,
+        trigger_on_release: bool = False,
+    ) -> object: ...
 
     def remove_hotkey(self, hotkey_or_callback: object) -> None: ...
 
@@ -25,12 +32,30 @@ class _KeyboardModule(Protocol):
 class KeyboardHotkeyBackend:
     """Global hotkey backend satisfying ``HotkeyBackend``.
 
+    Registers hotkeys with ``trigger_on_release=True`` and per-combo debouncing
+    so OS key-repeat never floods worker threads and modifier keys (``Alt``/``Ctrl``)
+    are released before clipboard capture runs.
+
     Args:
         keyboard_module: Optional pre-imported replacement for the ``keyboard`` library.
+        debounce_s: Minimum elapsed seconds between accepted triggers of the same hotkey.
+        monotonic: Injectable monotonic clock in seconds.
     """
 
-    def __init__(self, *, keyboard_module: _KeyboardModule | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        keyboard_module: _KeyboardModule | None = None,
+        debounce_s: float = 0.35,
+        monotonic: Callable[[], float] = time.monotonic,
+    ) -> None:
+        if debounce_s < 0.0:
+            raise ValueError("debounce_s must be >= 0.")
         self._keyboard = keyboard_module
+        self._debounce_s = debounce_s
+        self._monotonic = monotonic
+        self._lock = threading.Lock()
+        self._last_trigger: dict[str, float] = {}
         self._handles: list[Any] = []
 
     def _get_keyboard(self) -> _KeyboardModule:
@@ -47,18 +72,29 @@ class KeyboardHotkeyBackend:
         return typed_keyboard
 
     def register(self, combo: str, callback: Callable[[], None]) -> None:
-        """Register a global hotkey combination.
+        """Register a debounced release-triggered global hotkey combination.
 
         Args:
             combo: Hotkey string (for example ``ctrl+alt+p``).
-            callback: Zero-argument callable invoked when pressed.
+            callback: Zero-argument callable invoked on key release.
         """
-        if not combo.strip():
+        normalized = combo.strip()
+        if not normalized:
             raise ValueError("Hotkey combination must be non-empty.")
         kb = self._get_keyboard()
-        handle = kb.add_hotkey(combo.strip(), callback)
+
+        def _debounced() -> None:
+            now = self._monotonic()
+            with self._lock:
+                previous = self._last_trigger.get(normalized)
+                if previous is not None and (now - previous) < self._debounce_s:
+                    return
+                self._last_trigger[normalized] = now
+            callback()
+
+        handle = kb.add_hotkey(normalized, _debounced, trigger_on_release=True)
         self._handles.append(handle)
-        logger.info("Registered global hotkey '%s'.", combo.strip())
+        logger.info("Registered global hotkey '%s' (on release).", normalized)
 
     def unregister_all(self) -> None:
         """Unregister all hotkeys owned by this backend."""
@@ -71,6 +107,8 @@ class KeyboardHotkeyBackend:
             except Exception:
                 logger.debug("Ignoring error removing hotkey handle.", exc_info=True)
         self._handles.clear()
+        with self._lock:
+            self._last_trigger.clear()
 
     def wait(self, stop_event: threading.Event) -> None:
         """Block until ``stop_event`` is signalled."""

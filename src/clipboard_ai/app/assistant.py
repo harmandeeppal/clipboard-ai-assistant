@@ -125,7 +125,7 @@ class ClipboardAssistant:
     def _run_guarded(self, kind: ActionKind, fn: Callable[[str, float], ActionResult]) -> ActionResult:
         action_id = _new_id()
         started = self._monotonic()
-        with bind_action_context(action_id):
+        with bind_action_context(action_id, session_id=self.session_id):
             if self._paused:
                 return self._result(
                     action_id=action_id,
@@ -135,7 +135,7 @@ class ClipboardAssistant:
                     message="Assistant is paused.",
                 )
             if not self._lock.acquire(blocking=False):
-                logger.info("Ignoring %s trigger because another action is active.", kind.value)
+                logger.debug("Ignoring %s trigger because another action is active.", kind.value)
                 return self._result(
                     action_id=action_id,
                     kind=kind,
@@ -143,8 +143,17 @@ class ClipboardAssistant:
                     started=started,
                     message="Another action is already in progress.",
                 )
+            logger.info("Starting %s...", kind.value)
             try:
-                return fn(action_id, started)
+                result = fn(action_id, started)
+                logger.info(
+                    "Completed %s [%s] in %d ms: %s",
+                    kind.value,
+                    result.status.value,
+                    result.latency_ms,
+                    result.message,
+                )
+                return result
             except ClipboardAIError as exc:
                 logger.warning("Action %s failed: %s", kind.value, exc)
                 self._emit("error", "Action failed")

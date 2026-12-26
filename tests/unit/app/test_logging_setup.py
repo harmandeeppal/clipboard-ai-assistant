@@ -36,3 +36,22 @@ def test_context_filter_binds_session_and_action_ids():
     outside = logging.LogRecord("t", logging.INFO, __file__, 1, "hi", (), None)
     filt.filter(outside)
     assert outside.action_id == "-"
+
+
+def test_bind_action_context_propagates_session_id_in_worker_thread():
+    import threading
+
+    seen: dict[str, str] = {}
+    filt = ContextFilter()
+
+    def worker() -> None:
+        with bind_action_context("act-worker", session_id="worker-sess"):
+            record = logging.LogRecord("t", logging.INFO, __file__, 1, "hi", (), None)
+            filt.filter(record)
+            seen["session_id"] = record.session_id
+            seen["action_id"] = record.action_id
+
+    thread = threading.Thread(target=worker)
+    thread.start()
+    thread.join(timeout=2.0)
+    assert seen == {"session_id": "worker-sess", "action_id": "act-worker"}

@@ -100,3 +100,10 @@ def test_ollama_provider_overrides_and_skips_gemini_key_check(tmp_path: Path):
 def test_rejects_invalid_llm_provider():
     with pytest.raises(ConfigError, match="llm_provider"):
         load_config(environ={"CLIPBOARD_AI_LLM_PROVIDER": "unknown"})
+
+
+def test_rejects_negative_audio_vad_settings(tmp_path: Path):
+    raw = _valid_raw_config()
+    raw["audio"]["silence_timeout_s"] = -0.5
+    with pytest.raises(ConfigError, match="silence_timeout_s"):
+        load_config(_write_config(tmp_path, raw), environ={})

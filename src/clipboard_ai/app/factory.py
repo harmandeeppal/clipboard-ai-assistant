@@ -22,9 +22,28 @@ from clipboard_ai.providers.ollama import OllamaLLMProvider
 from clipboard_ai.ui.popup import TkinterCommandPopup
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from clipboard_ai.config.models import AppConfig
     from clipboard_ai.domain.models import PopupSubmission
     from clipboard_ai.domain.protocols import LLMProvider, StatusSink
+
+
+def make_stop_key_checker(combo: str) -> Callable[[], bool]:
+    """Return a polling predicate checking if ``combo`` is currently pressed.
+
+    Lazily imports ``keyboard`` and returns ``False`` safely when unavailable.
+    """
+
+    def _is_pressed() -> bool:
+        try:
+            import keyboard
+
+            return bool(keyboard.is_pressed(combo))
+        except (ImportError, OSError, RuntimeError, ValueError):
+            return False
+
+    return _is_pressed
 
 
 def build_offline_assistant(
@@ -109,6 +128,11 @@ def build_live_assistant(
         sample_rate_hz=config.audio.sample_rate_hz,
         channels=config.audio.channels,
         chunk_size=config.audio.chunk_size,
+        silence_timeout_s=config.audio.silence_timeout_s,
+        no_speech_timeout_s=config.audio.no_speech_timeout_s,
+        silence_threshold_rms=config.audio.silence_threshold_rms,
+        min_speech_ms=config.audio.min_speech_ms,
+        should_stop=make_stop_key_checker(config.hotkeys.stop_recording),
     )
     clipboard = SystemClipboardBackend(
         copy_retries=config.clipboard.copy_retries,

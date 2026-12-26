@@ -149,11 +149,33 @@ def _parse_speech(raw: Mapping[str, Any], env: Mapping[str, str]) -> SpeechConfi
 
 def _parse_audio(raw: Mapping[str, Any]) -> AudioConfig:
     section = _require_mapping(raw, "audio")
+    silence_timeout_s = (
+        _require_number(section, "silence_timeout_s", section_name="audio", minimum=0.0)
+        if "silence_timeout_s" in section
+        else 0.8
+    )
+    no_speech_timeout_s = (
+        _require_number(section, "no_speech_timeout_s", section_name="audio", minimum=0.0)
+        if "no_speech_timeout_s" in section
+        else 4.0
+    )
+    silence_threshold_rms = (
+        _require_number(section, "silence_threshold_rms", section_name="audio", minimum=0.0)
+        if "silence_threshold_rms" in section
+        else 300.0
+    )
+    min_speech_ms = (
+        _require_int(section, "min_speech_ms", section_name="audio", minimum=0) if "min_speech_ms" in section else 250
+    )
     return AudioConfig(
         sample_rate_hz=_require_int(section, "sample_rate_hz", section_name="audio", minimum=8000),
         channels=_require_int(section, "channels", section_name="audio", minimum=1),
         chunk_size=_require_int(section, "chunk_size", section_name="audio", minimum=64),
         max_duration_s=_require_number(section, "max_duration_s", section_name="audio", minimum=0.0, strict_min=True),
+        silence_timeout_s=silence_timeout_s,
+        no_speech_timeout_s=no_speech_timeout_s,
+        silence_threshold_rms=silence_threshold_rms,
+        min_speech_ms=min_speech_ms,
     )
 
 
