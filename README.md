@@ -45,8 +45,8 @@ See [docs/architecture/architecture.md](docs/architecture/architecture.md) and A
 
 | Mode | Default Hotkey | Behaviour |
 |---|---|---|
-| **Voice Dictation** | `ctrl+alt+space` | Records speech, transcribes via Google Cloud STT, inserts text at cursor |
-| **Voice Refinement** | `ctrl+alt+right` | Captures selected text, listens for a voice command, refines with Gemini, replaces selection |
+| **Voice Dictation** | `ctrl+alt+space` | Records speech (auto-stops on trailing silence or `Esc`), transcribes via Google Cloud STT, inserts text at cursor |
+| **Voice Refinement** | `ctrl+alt+right` | Captures selected text, listens for a voice command (auto-stops on silence or `Esc`), refines with Gemini/Ollama, replaces selection |
 | **Hybrid Popup Refinement** | `ctrl+alt+p` | Opens a lightweight topmost Tkinter popup supporting voice, typed, or hybrid commands (`Enter` applies, `Esc` cancels) |
 | **System Tray** | Enabled by default | Shows live state (`ready`, `listening`, `processing`, `paused`, `error`) with Pause/Resume, Open Command Popup, and Quit |
 | **Headless CLI & Demo** | `python -m clipboard_ai` | Run `--demo`, `--check-config`, or `--refine-text` (with optional `--mock` and stdin `-`) |

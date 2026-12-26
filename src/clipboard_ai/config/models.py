@@ -59,6 +59,10 @@ class AudioConfig:
     channels: int
     chunk_size: int
     max_duration_s: float
+    silence_timeout_s: float = 0.8
+    no_speech_timeout_s: float = 4.0
+    silence_threshold_rms: float = 300.0
+    min_speech_ms: int = 250
 
 
 @dataclass(frozen=True)

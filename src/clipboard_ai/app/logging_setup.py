@@ -29,13 +29,16 @@ def set_session_id(session_id: str) -> None:
 
 
 @contextmanager
-def bind_action_context(action_id: str) -> Iterator[None]:
-    """Temporarily bind ``action_id`` to log records within the current context."""
-    token = _action_id_var.set(action_id)
+def bind_action_context(action_id: str, *, session_id: str | None = None) -> Iterator[None]:
+    """Temporarily bind ``action_id`` (and optional ``session_id``) to log records."""
+    action_token = _action_id_var.set(action_id)
+    session_token = _session_id_var.set(session_id) if session_id is not None else None
     try:
         yield
     finally:
-        _action_id_var.reset(token)
+        _action_id_var.reset(action_token)
+        if session_token is not None:
+            _session_id_var.reset(session_token)
 
 
 class ContextFilter(logging.Filter):

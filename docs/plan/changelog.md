@@ -4,6 +4,26 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Improved (`P2-04`)
+- Registered global hotkeys with `trigger_on_release=True` and per-combo debouncing (`0.35s`) in `KeyboardHotkeyBackend` to eliminate OS key-repeat floods and modifier collisions.
+- Propagated `session_id` into hotkey worker threads via `bind_action_context(action_id, session_id=...)`, downgraded busy-lock skips to `DEBUG`, and added concise non-sensitive `INFO` start/completion logs.
+- Added stdlib RMS energy silence auto-stop (end-of-speech VAD with ambient noise calibration, `silence_timeout_s`, `no_speech_timeout_s`, `min_speech_ms`) and `Esc` early-stop polling to `PyAudioRecorder`.
+- Updated `tools/dev/smoke_live_audio.py` to print per-stage timings (record, STT, Gemini) and transcripts without pasting into the terminal.
+- Added unit tests for `compute_pcm16_rms`, trailing-silence auto-stop, no-speech timeout, `should_stop`, and VAD config validation.
+
+### Verified (`P2-04`)
+- `powershell -ExecutionPolicy Bypass -File .\tools\dev\Invoke-TestSuite.ps1`:
+  - `ruff check .` — All checks passed.
+  - `ruff format --check .` — 60 files already formatted.
+  - `mypy src` — Success: no issues found in 28 source files.
+  - `pytest -v` — 65 passed in 1.42s.
+  - `python -m clipboard_ai --demo` — exited 0.
+- Live `tools/dev/smoke_live_audio.py` measurements (Windows, Google Cloud STT + `gemini-3.5-flash-lite`):
+  - Before VAD (fixed `15.0s` capture): `19,236 - 20,297 ms` (record + STT only).
+  - Run 1 (cold gRPC): `3,705 ms` record (`90,112 bytes`) + `3,579 ms` STT + `782 ms` Gemini = `8,533 ms` total.
+  - Run 2 (warm gRPC): `3,859 ms` record (`118,784 bytes`) + `1,819 ms` STT + `671 ms` Gemini = `6,649 ms` total.
+- `NOT RUN (pending owner return to laptop)`: final `.\launch.bat` live re-test of release-triggered debounced hotkeys.
+
 ### Added (`P2-01`, `P2-03`)
 - Extracted shared XML delimiter prompt framing into `src/clipboard_ai/providers/prompting.py`.
 - Added local `OllamaLLMProvider` (`src/clipboard_ai/providers/ollama.py`) over `requests` reusing `require_safe_base_url()` and bounded retry/backoff with zero extra dependencies.
