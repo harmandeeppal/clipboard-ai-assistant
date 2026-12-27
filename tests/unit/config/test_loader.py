@@ -123,3 +123,13 @@ def test_rejects_negative_audio_vad_settings(tmp_path: Path):
     raw["audio"]["silence_timeout_s"] = -0.5
     with pytest.raises(ConfigError, match="silence_timeout_s"):
         load_config(_write_config(tmp_path, raw), environ={})
+
+
+def test_default_config_path_uses_meipass_when_frozen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    import sys
+
+    bundled = tmp_path / "config" / "default_config.json"
+    bundled.parent.mkdir(parents=True)
+    bundled.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
+    assert default_config_path() == bundled

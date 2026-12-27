@@ -4,6 +4,11 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Added (`P3-01`, `v2.0.0`)
+- Added PyInstaller frozen bundle path resolution in `default_config_path()` (`sys._MEIPASS`) with unit test.
+- Added `tools/packaging/clipboard_ai.spec` and `.github/workflows/release-windows.yml` to build, smoke-test, zip, checksum (`SHA256SUMS.txt`), and attach Windows x64 executables on `v*` tag releases.
+- Bumped package version to `2.0.0` and updated `README.md` and `roadmap.md`.
+
 ### Added (`P2-07`)
 - Added `SecretStore` protocol (`src/clipboard_ai/config/secrets.py`) with lazy `KeyringSecretStore` (Windows Credential Manager / OS Keychain), `EnvSecretStore`, `ChainedSecretStore`, and `InMemorySecretStore`.
 - Added per-user atomic JSON overrides (`src/clipboard_ai/config/user_settings.py`) in `%APPDATA%/ClipboardAIAssistant/settings.json` (or `$XDG_CONFIG_HOME`) with forbidden-secret-key rejection.
