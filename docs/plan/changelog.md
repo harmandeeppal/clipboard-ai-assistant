@@ -4,6 +4,9 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Changed (`P0-02`)
+- Added an explicit **Release & Promotion Gate** to `AGENTS.md` and `docs/standards/agent-workflow.md` requiring all work to stop on `dev` until manual owner UAT, documenting full `dev` → `main` preview parity and `workflow_dispatch` `.exe` preview builds from `dev`.
+
 ### Added (`P3-01`, `v2.0.0`)
 - Added PyInstaller frozen bundle path resolution in `default_config_path()` (`sys._MEIPASS`) with unit test.
 - Added `tools/packaging/clipboard_ai.spec` and `.github/workflows/release-windows.yml` to build, smoke-test, zip, checksum (`SHA256SUMS.txt`), and attach Windows x64 executables on `v*` tag releases.
