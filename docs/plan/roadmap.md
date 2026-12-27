@@ -23,6 +23,7 @@
 - `P2-05`: Add Gemini native audio STT and 1-hop multimodal voice refinement (`stt_provider: "gemini"` default).
 - `P2-06`: Add streaming SSE/NDJSON, 1-click presets, ephemeral Undo history, `ModernCommandPopup` (CustomTkinter), and `FloatingStatusHUD` pill.
 - `P2-07`: Add `SecretStore` (OS `keyring`), `%APPDATA%` atomic user settings, and in-app `SettingsDialog`.
+- `P2-08`: Replace CustomTkinter primary surfaces with native Edge WebView2 (`pywebview`) Minimal Graphite Monochrome UI (Spotlight command bar with `Preview`/`Diff`/`Original` tabs & waveform, Tabbed Settings Studio, rounded non-activating HUD pill, resident host, CustomTkinter fallback).
 - `P3-01`: Add PyInstaller spec and automated GitHub Actions Windows x64 `.exe` release workflow with smoke tests and SHA-256 checksums.
 
 ## Engineering Debt Register

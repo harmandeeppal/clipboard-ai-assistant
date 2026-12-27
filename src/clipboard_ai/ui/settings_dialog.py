@@ -125,14 +125,28 @@ def open_settings_dialog(
     settings_path: Path | None = None,
     config_path: Path | None = None,
 ) -> bool:
-    """Open the in-app Settings dialog using CustomTkinter.
+    """Open the in-app Settings dialog using WebView2 with CustomTkinter fallback.
 
     Returns:
         ``True`` if settings were saved, ``False`` if cancelled.
 
     Raises:
-        ClipboardAIError: When GUI display or CustomTkinter is unavailable.
+        ClipboardAIError: When GUI display or UI dependencies are unavailable.
     """
+    try:
+        from clipboard_ai.ui.webview_host import is_webview_available
+        from clipboard_ai.ui.webview_settings import open_webview_settings_dialog
+
+        if is_webview_available():
+            return open_webview_settings_dialog(
+                config=config,
+                secret_store=secret_store,
+                settings_path=settings_path,
+                config_path=config_path,
+            )
+    except ClipboardAIError as exc:
+        logger.info("WebView2 Settings Studio unavailable (%s); falling back to CustomTkinter.", exc)
+
     try:
         import customtkinter as ctk
     except ImportError as exc:

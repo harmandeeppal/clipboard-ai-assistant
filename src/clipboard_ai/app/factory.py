@@ -21,14 +21,20 @@ from clipboard_ai.providers.mocks import (
 )
 from clipboard_ai.providers.ollama import OllamaLLMProvider
 from clipboard_ai.providers.whisper_stt import FasterWhisperSTTProvider
-from clipboard_ai.ui.modern_popup import ModernCommandPopup
+from clipboard_ai.ui.webview_command_bar import WebViewCommandPopup
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from clipboard_ai.config.models import AppConfig
     from clipboard_ai.domain.models import PopupSubmission
-    from clipboard_ai.domain.protocols import AudioCommandRefiner, LLMProvider, SpeechToTextProvider, StatusSink
+    from clipboard_ai.domain.protocols import (
+        AudioCommandRefiner,
+        CommandPopup,
+        LLMProvider,
+        SpeechToTextProvider,
+        StatusSink,
+    )
 
 
 def make_stop_key_checker(combo: str) -> Callable[[], bool]:
@@ -172,6 +178,7 @@ def build_live_assistant(
     require_stt: bool = True,
     provider_override: str | None = None,
     stt_provider_override: str | None = None,
+    popup_override: CommandPopup | None = None,
 ) -> ClipboardAssistant:
     """Create a live assistant wired to configured LLM, STT, multimodal refiner, and OS adapters.
 
@@ -201,11 +208,11 @@ def build_live_assistant(
         paste_delay_ms=config.clipboard.paste_delay_ms,
         max_text_chars=config.clipboard.max_text_chars,
     )
-    badge = f"{active_llm.title()} / {active_stt.title()}"
-    popup = ModernCommandPopup(
+    badge = f"{active_llm.title()} · {active_stt.title()}"
+    popup: CommandPopup = popup_override or WebViewCommandPopup(
         title=config.ui.popup_title,
-        width_px=max(config.ui.popup_width_px, 620),
-        height_px=max(config.ui.popup_height_px, 440),
+        width_px=max(config.ui.popup_width_px, 680),
+        height_px=max(config.ui.popup_height_px, 500),
         auto_listen=config.ui.popup_auto_listen,
         provider_badge=badge,
     )
