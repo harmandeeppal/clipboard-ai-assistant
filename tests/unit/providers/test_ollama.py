@@ -118,3 +118,28 @@ def test_timeout_and_invalid_responses():
     empty_msg = OllamaLLMProvider(http_post=lambda *_a, **_k: _FakeResponse(200, {"message": {"content": "   "}}))
     with pytest.raises(ProviderError, match="empty message"):
         empty_msg.refine_text(text="hello", command="fix")
+
+
+def test_stream_refine_text_parses_ndjson_events():
+    closed = {"done": False}
+
+    class _FakeStreamResponse:
+        status_code = 200
+
+        def iter_lines(self, decode_unicode: bool = True):
+            _ = decode_unicode
+            yield '{"message":{"content":"Local "},"done":false}'
+            yield '{"message":{"content":"stream."},"done":true}'
+
+        def close(self):
+            closed["done"] = True
+
+    def fake_post(_url: str, *, json: dict, timeout: float, stream: bool = False):
+        assert json["stream"] is True
+        assert stream is True
+        _ = timeout
+        return _FakeStreamResponse()
+
+    provider = OllamaLLMProvider(http_post=fake_post)
+    assert "".join(provider.stream_refine_text(text="hi", command="polish")) == "Local stream."
+    assert closed["done"] is True

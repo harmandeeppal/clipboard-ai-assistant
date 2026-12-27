@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
@@ -27,6 +27,13 @@ class LLMProvider(Protocol):
         Raises:
             ProviderError: When the provider call fails or returns invalid output.
         """
+
+
+class StreamingLLMProvider(Protocol):
+    """Optional streaming text refinement capability."""
+
+    def stream_refine_text(self, *, text: str, command: str) -> Iterator[str]:
+        """Yield incremental text deltas transforming ``text`` according to ``command``."""
 
 
 class SpeechToTextProvider(Protocol):
@@ -131,6 +138,7 @@ class CommandPopup(Protocol):
         *,
         selected_text: str,
         transcribe_once: Callable[[threading.Event], str | None] | None = None,
+        stream_preview: Callable[[str], Iterator[str]] | None = None,
     ) -> PopupSubmission:
         """Prompt the user for a typed or spoken command.
 
@@ -138,6 +146,7 @@ class CommandPopup(Protocol):
             selected_text: Selected source text for preview only.
             transcribe_once: Optional callable that records/transcribes until its
                 ``threading.Event`` is set.
+            stream_preview: Optional callable streaming refined output deltas for preview.
 
         Returns:
             Submitted command or cancellation outcome.

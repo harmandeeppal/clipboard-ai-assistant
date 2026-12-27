@@ -17,6 +17,7 @@ from clipboard_ai.domain.errors import ClipboardAIError
 from clipboard_ai.domain.models import ActionStatus, PopupSubmission
 from clipboard_ai.platform.hotkeys import KeyboardHotkeyBackend
 from clipboard_ai.providers.mocks import InMemoryStatusSink
+from clipboard_ai.ui.hud import CompositeStatusSink, FloatingStatusHUD, NullStatusHUD
 from clipboard_ai.ui.tray import NullTrayController, SystemTrayController
 
 if TYPE_CHECKING:
@@ -60,6 +61,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--mock", action="store_true", help="Use offline mock provider with --refine-text.")
     parser.add_argument("--no-tray", action="store_true", help="Disable system tray icon in live mode.")
+    parser.add_argument("--no-hud", action="store_true", help="Disable floating status pill HUD in live mode.")
     return parser
 
 
@@ -165,6 +167,7 @@ def _run_live_daemon(
     config: AppConfig,
     *,
     disable_tray: bool,
+    disable_hud: bool = False,
     provider_override: str | None = None,
     stt_provider_override: str | None = None,
 ) -> int:
@@ -191,20 +194,34 @@ def _run_live_daemon(
                 name="hotkey-popup-worker",
             ).start()
 
+    def undo_last() -> None:
+        from clipboard_ai.app.assistant import ClipboardAssistant
+
+        if assistant_holder and isinstance(assistant_holder[0], ClipboardAssistant):
+            threading.Thread(
+                target=assistant_holder[0].undo_last_refinement,
+                daemon=True,
+                name="tray-undo-worker",
+            ).start()
+
     tray: SystemTrayController | NullTrayController
     if config.ui.tray_enabled and not disable_tray:
         tray = SystemTrayController(
             title=config.ui.popup_title,
             on_toggle_pause=toggle_pause,
             on_open_popup=open_popup,
+            on_undo=undo_last,
             on_quit=request_shutdown,
         )
     else:
         tray = NullTrayController()
 
+    hud: FloatingStatusHUD | NullStatusHUD = NullStatusHUD() if disable_hud else FloatingStatusHUD()
+    status_sink = CompositeStatusSink((tray, hud))
+
     assistant = build_live_assistant(
         config,
-        status_sink=tray,
+        status_sink=status_sink,
         require_stt=True,
         provider_override=provider_override,
         stt_provider_override=stt_provider_override,
@@ -232,6 +249,7 @@ def _run_live_daemon(
 
     if isinstance(tray, SystemTrayController):
         tray.start()
+    hud.start()
 
     print("Clipboard AI Assistant running.")
     print(f"  Dictate:       {config.hotkeys.dictate}")
@@ -243,6 +261,7 @@ def _run_live_daemon(
         hotkeys.wait(stop_event)
     finally:
         hotkeys.unregister_all()
+        hud.stop()
         tray.stop()
     return 0
 
@@ -276,6 +295,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_live_daemon(
             config,
             disable_tray=args.no_tray,
+            disable_hud=args.no_hud,
             provider_override=args.provider,
             stt_provider_override=args.stt_provider,
         )

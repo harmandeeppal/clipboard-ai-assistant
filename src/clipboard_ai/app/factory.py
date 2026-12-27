@@ -21,7 +21,7 @@ from clipboard_ai.providers.mocks import (
 )
 from clipboard_ai.providers.ollama import OllamaLLMProvider
 from clipboard_ai.providers.whisper_stt import FasterWhisperSTTProvider
-from clipboard_ai.ui.popup import TkinterCommandPopup
+from clipboard_ai.ui.modern_popup import ModernCommandPopup
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -201,11 +201,13 @@ def build_live_assistant(
         paste_delay_ms=config.clipboard.paste_delay_ms,
         max_text_chars=config.clipboard.max_text_chars,
     )
-    popup = TkinterCommandPopup(
+    badge = f"{active_llm.title()} / {active_stt.title()}"
+    popup = ModernCommandPopup(
         title=config.ui.popup_title,
-        width_px=config.ui.popup_width_px,
-        height_px=config.ui.popup_height_px,
+        width_px=max(config.ui.popup_width_px, 620),
+        height_px=max(config.ui.popup_height_px, 440),
         auto_listen=config.ui.popup_auto_listen,
+        provider_badge=badge,
     )
     return ClipboardAssistant(
         llm=llm,
