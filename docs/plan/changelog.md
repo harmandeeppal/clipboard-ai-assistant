@@ -4,6 +4,15 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Added (`P2-08`)
+- Added native Edge WebView2 desktop UI (`pywebview>=6.0`, <1 MB pure wheels) in a Minimal Graphite Monochrome aesthetic with automatic CustomTkinter/Tkinter fallback:
+  - Pure word-level diff engine (`src/clipboard_ai/ui/diff.py`) and offline CSS-inlining asset loader (`src/clipboard_ai/ui/web_assets.py`) with strict CSP and zero `innerHTML`.
+  - Win32/DWM styling helper (`src/clipboard_ai/ui/win32_window.py`) for rounded dark frames and non-activating `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW` pill HUD.
+  - Frameless Spotlight Command Bar (`command_bar.html`, `webview_command_bar.py`) with all 5 preset chips + keycaps, animated 5-bar voice waveform, streaming shimmer/cursor, and `Preview` / `Diff` / `Original` segmented tabs.
+  - Frameless Tabbed Settings Studio (`settings.html`, `webview_settings.py`) with sidebar navigation (`Providers`, `Voice & Audio`, `Hotkeys`), provider cards, masked OS Keyring key toggle, synced VAD range slider, and live keycap previews.
+  - Frameless Floating Pill HUD (`hud.html`, `webview_hud.py`) and resident main-thread `WebViewDesktopHost` (`webview_host.py`) for instant show/hide in live daemon mode.
+  - Updated `pyproject.toml`, `tools/packaging/clipboard_ai.spec`, unit tests (`test_diff.py`, `test_web_assets.py`, `test_webview_bridges.py`), and `adr-006-webview2-monochrome-ui.md`.
+
 ### Changed (`P0-02`)
 - Added an explicit **Release & Promotion Gate** to `AGENTS.md` and `docs/standards/agent-workflow.md` requiring all work to stop on `dev` until manual owner UAT, documenting full `dev` → `main` preview parity and `workflow_dispatch` `.exe` preview builds from `dev`.
 

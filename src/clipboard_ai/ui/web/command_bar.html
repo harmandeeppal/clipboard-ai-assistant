@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;" />
+  <title>Clipboard AI Assistant</title>
+  <style>
+    /*__INLINE_TOKENS_CSS__*/
+
+    .shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(620px 180px at 50% -40px, rgba(255, 255, 255, 0.045), transparent 65%),
+        var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow-inset-top);
+      padding: 14px 18px 14px;
+      gap: 11px;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 26px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--text-primary);
+      color: var(--accent-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .sep-dot {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .selection-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .provider-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .provider-pill::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .icon-close {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+
+    .icon-close:hover {
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
+    }
+
+    /* Spotlight command input well */
+    .command-well {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      padding: 8px 10px 8px 10px;
+      box-shadow: var(--shadow-inset-top);
+      transition: border-color var(--transition-fast), background var(--transition-fast);
+      flex-shrink: 0;
+    }
+
+    .command-well:focus-within {
+      border-color: var(--border-focus);
+      background: #1b1b1f;
+    }
+
+    .command-well.is-listening {
+      border-color: rgba(255, 255, 255, 0.34);
+      background: #1c1c21;
+    }
+
+    .mic-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .mic-btn:hover:not(:disabled) {
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
+      border-color: var(--border-default);
+    }
+
+    .mic-btn.active {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: var(--text-primary);
+    }
+
+    .command-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 14.5px;
+      font-weight: 400;
+      line-height: 1.4;
+      letter-spacing: -0.01em;
+      height: 22px;
+      max-height: 60px;
+      padding: 0;
+      margin: 0;
+      user-select: text;
+    }
+
+    .command-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .preview-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .preview-trigger:hover:not(:disabled) {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    /* Preset pills row — all 5 fit cleanly on a single row */
+    .presets-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+
+    .preset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 8.5px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .preset-chip:hover {
+      background: var(--bg-surface);
+      border-color: var(--border-default);
+      color: var(--text-primary);
+    }
+
+    .preset-chip.active {
+      background: var(--bg-surface-active);
+      border-color: var(--border-focus);
+      color: var(--text-primary);
+    }
+
+    .preset-chip .kbd {
+      height: 15px;
+      min-width: 15px;
+      padding: 0 3.5px;
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .preset-chip.active .kbd {
+      color: var(--text-secondary);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Output card with segmented tabs */
+    .output-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-inset-top);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.015);
+      flex-shrink: 0;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 8px;
+      background: #0e0e11;
+      border: 1px solid var(--border-subtle);
+      gap: 2px;
+    }
+
+    .seg-tab {
+      height: 24px;
+      padding: 0 11px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background var(--transition-fast), color var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .seg-tab:hover {
+      color: var(--text-secondary);
+    }
+
+    .seg-tab.active {
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-inset-top);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .status-dot.ready { background: var(--ok); }
+    .status-dot.streaming { background: var(--text-primary); animation: pulse-dot 1s ease-in-out infinite; }
+    .status-dot.listening { background: var(--text-primary); animation: pulse-dot 0.8s ease-in-out infinite; }
+    .status-dot.error { background: var(--err); }
+
+    .diff-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+    }
+
+    .diff-add { color: var(--ok-text); }
+    .diff-rem { color: var(--err-text); }
+
+    .card-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 15px 16px;
+      user-select: text;
+    }
+
+    .text-content {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.62;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      letter-spacing: -0.005em;
+    }
+
+    .text-content.is-muted {
+      color: var(--text-secondary);
+    }
+
+    .stream-caret {
+      display: inline-block;
+      width: 2px;
+      height: 14px;
+      margin-left: 2px;
+      vertical-align: -2px;
+      background: var(--text-primary);
+      border-radius: 1px;
+      animation: blink-caret 0.9s steps(1) infinite;
+    }
+
+    .shimmer-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .shimmer-line {
+      height: 11px;
+      border-radius: 5px;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.05) 0%,
+        rgba(255, 255, 255, 0.14) 50%,
+        rgba(255, 255, 255, 0.05) 100%
+      );
+      background-size: 220% 100%;
+      animation: shimmer 1.3s ease-in-out infinite;
+    }
+
+    .listening-banner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 12px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .listening-orb {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .listening-orb .waveform {
+      height: 22px;
+      gap: 3.5px;
+    }
+
+    .listening-orb .waveform span {
+      width: 2.5px;
+    }
+
+    @keyframes eq-wave-lg {
+      0%, 100% { height: 6px; opacity: 0.5; }
+      50% { height: 22px; opacity: 1; }
+    }
+
+    .listening-orb .waveform span {
+      animation-name: eq-wave-lg;
+    }
+
+    .listening-title {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .listening-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Word-level diff spans */
+    .diff-ins {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-radius: 4px;
+      padding: 1px 3px;
+      margin: 0 1px;
+    }
+
+    .diff-del {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-radius: 4px;
+      padding: 1px 3px;
+      margin: 0 1px;
+      text-decoration: line-through;
+      text-decoration-color: rgba(248, 113, 113, 0.72);
+    }
+
+    .text-content.is-diff {
+      line-height: 1.82;
+    }
+
+    .error-inline {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+      font-size: 12px;
+    }
+
+    /* Footer */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .footer-left, .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform 80ms ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0.5px);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-default);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+      border: 1px solid #ffffff;
+      font-weight: 600;
+      padding: 0 14px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-bg-hover);
+    }
+
+    .btn-primary .kbd {
+      background: rgba(9, 9, 11, 0.1);
+      border-color: rgba(9, 9, 11, 0.18);
+      color: #18181b;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Top bar -->
+    <div class="topbar pywebview-drag-region">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
+          </svg>
+        </div>
+        <span class="brand-title">Clipboard AI</span>
+        <span class="sep-dot"></span>
+        <span class="selection-meta" id="selection-meta">0 chars selected</span>
+      </div>
+      <div class="topbar-right no-drag">
+        <span class="provider-pill" id="provider-pill">Gemini · 1-Hop</span>
+        <button class="icon-close" id="btn-close" title="Close (Esc)" aria-label="Close">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Command input well -->
+    <div class="command-well" id="command-well">
+      <button class="mic-btn" id="btn-mic" title="Toggle voice input (Ctrl+L)" aria-label="Toggle voice input">
+        <svg id="mic-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="12" rx="3" />
+          <path d="M5 10a7 7 0 0 0 14 0M12 17v4M9 21h6" />
+        </svg>
+        <span class="waveform" id="mic-wave" style="display:none;">
+          <span></span><span></span><span></span><span></span><span></span>
+        </span>
+      </button>
+      <textarea
+        class="command-input"
+        id="command-input"
+        rows="1"
+        placeholder="Ask AI to refine selection, speak a command, or pick a preset..."
+        autofocus
+      ></textarea>
+      <button class="preview-trigger" id="btn-preview" title="Generate live preview">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 3 19 12 5 21 5 3" />
+        </svg>
+        <span>Preview</span>
+      </button>
+    </div>
+
+    <!-- Preset chips -->
+    <div class="presets-row" id="presets-row"></div>
+
+    <!-- Output card -->
+    <div class="output-card">
+      <div class="card-header">
+        <div class="segmented" role="tablist">
+          <button class="seg-tab active" data-tab="preview" role="tab">Preview</button>
+          <button class="seg-tab" data-tab="diff" role="tab">Diff</button>
+          <button class="seg-tab" data-tab="original" role="tab">Original</button>
+        </div>
+        <div class="status-pill">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">Ready</span>
+          <span class="diff-badge" id="diff-badge" style="display:none;"></span>
+        </div>
+      </div>
+      <div class="card-body" id="card-body"></div>
+    </div>
+
+    <!-- Footer actions -->
+    <div class="footer">
+      <div class="footer-left">
+        <button class="btn btn-ghost" id="btn-listen">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="12" rx="3" />
+            <path d="M5 10a7 7 0 0 0 14 0M12 17v4" />
+          </svg>
+          <span id="listen-label">Listen</span>
+          <span class="kbd">^L</span>
+        </button>
+        <button class="btn btn-ghost" id="btn-retry">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Retry</span>
+          <span class="kbd">^R</span>
+        </button>
+      </div>
+      <div class="footer-right">
+        <button class="btn btn-ghost" id="btn-cancel">
+          <span>Cancel</span>
+          <span class="kbd">Esc</span>
+        </button>
+        <button class="btn btn-secondary" id="btn-copy">
+          <span>Copy</span>
+        </button>
+        <button class="btn btn-primary" id="btn-replace">
+          <span>Replace</span>
+          <span class="kbd">↵</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      let currentTab = "preview";
+      let lastState = null;
+
+      const els = {
+        selectionMeta: document.getElementById("selection-meta"),
+        providerPill: document.getElementById("provider-pill"),
+        commandWell: document.getElementById("command-well"),
+        commandInput: document.getElementById("command-input"),
+        micBtn: document.getElementById("btn-mic"),
+        micSvg: document.getElementById("mic-svg"),
+        micWave: document.getElementById("mic-wave"),
+        btnPreview: document.getElementById("btn-preview"),
+        presetsRow: document.getElementById("presets-row"),
+        statusDot: document.getElementById("status-dot"),
+        statusText: document.getElementById("status-text"),
+        diffBadge: document.getElementById("diff-badge"),
+        cardBody: document.getElementById("card-body"),
+        btnListen: document.getElementById("btn-listen"),
+        listenLabel: document.getElementById("listen-label"),
+        btnRetry: document.getElementById("btn-retry"),
+        btnCancel: document.getElementById("btn-cancel"),
+        btnCopy: document.getElementById("btn-copy"),
+        btnReplace: document.getElementById("btn-replace"),
+        btnClose: document.getElementById("btn-close"),
+      };
+
+      function apiCall(method, ...args) {
+        if (window.pywebview && window.pywebview.api && typeof window.pywebview.api[method] === "function") {
+          return window.pywebview.api[method](...args);
+        }
+        return Promise.resolve(null);
+      }
+
+      function clearNode(node) {
+        while (node.firstChild) {
+          node.removeChild(node.firstChild);
+        }
+      }
+
+      function renderPresets(state) {
+        clearNode(els.presetsRow);
+        (state.presets || []).forEach((preset) => {
+          const btn = document.createElement("button");
+          btn.className = "preset-chip" + (state.active_preset_id === preset.id ? " active" : "");
+          btn.type = "button";
+          const label = document.createElement("span");
+          label.textContent = preset.label;
+          btn.appendChild(label);
+          if (preset.shortcut_index != null) {
+            const kbd = document.createElement("span");
+            kbd.className = "kbd";
+            kbd.textContent = "Alt+" + String(preset.shortcut_index);
+            btn.appendChild(kbd);
+          }
+          btn.addEventListener("click", () => {
+            apiCall("select_preset", preset.id);
+          });
+          els.presetsRow.appendChild(btn);
+        });
+      }
+
+      function renderStatus(state) {
+        els.statusDot.className = "status-dot";
+        els.diffBadge.style.display = "none";
+        clearNode(els.diffBadge);
+
+        if (state.error) {
+          els.statusDot.classList.add("error");
+          els.statusText.textContent = "Preview failed";
+          return;
+        }
+        if (state.is_listening) {
+          els.statusDot.classList.add("listening");
+          els.statusText.textContent = "Listening — speak command";
+          return;
+        }
+        if (state.phase === "streaming") {
+          els.statusDot.classList.add("streaming");
+          els.statusText.textContent = "Streaming refinement...";
+          return;
+        }
+        if (state.phase === "preview" && state.preview_text) {
+          els.statusDot.classList.add("ready");
+          els.statusText.textContent = "Preview ready";
+          if (state.diff_stats) {
+            const addSpan = document.createElement("span");
+            addSpan.className = "diff-add";
+            addSpan.textContent = "+" + String(state.diff_stats.added_words);
+            const remSpan = document.createElement("span");
+            remSpan.className = "diff-rem";
+            remSpan.textContent = "−" + String(state.diff_stats.removed_words);
+            els.diffBadge.appendChild(addSpan);
+            els.diffBadge.appendChild(remSpan);
+            els.diffBadge.style.display = "inline-flex";
+          }
+          return;
+        }
+        els.statusText.textContent = "Pick a preset or type a command";
+      }
+
+      function renderBody(state) {
+        clearNode(els.cardBody);
+
+        if (state.is_listening) {
+          const wrap = document.createElement("div");
+          wrap.className = "listening-banner";
+
+          const orb = document.createElement("div");
+          orb.className = "listening-orb";
+          const wave = document.createElement("div");
+          wave.className = "waveform";
+          for (let i = 0; i < 5; i += 1) {
+            wave.appendChild(document.createElement("span"));
+          }
+          orb.appendChild(wave);
+
+          const title = document.createElement("div");
+          title.className = "listening-title";
+          title.textContent = "Listening to your command…";
+
+          const sub = document.createElement("div");
+          sub.className = "listening-sub";
+          sub.textContent = "Stops automatically after silence, or press Ctrl+L to stop";
+
+          wrap.appendChild(orb);
+          wrap.appendChild(title);
+          wrap.appendChild(sub);
+          els.cardBody.appendChild(wrap);
+          return;
+        }
+
+        if (currentTab === "original") {
+          const pre = document.createElement("div");
+          pre.className = "text-content is-muted";
+          pre.textContent = state.selected_text || "";
+          els.cardBody.appendChild(pre);
+          return;
+        }
+
+        if (currentTab === "diff") {
+          if (state.phase === "preview" && Array.isArray(state.diff_segments) && state.diff_segments.length > 0) {
+            const container = document.createElement("div");
+            container.className = "text-content is-diff";
+            state.diff_segments.forEach((seg) => {
+              if (seg.kind === "equal") {
+                container.appendChild(document.createTextNode(seg.text));
+              } else {
+                const span = document.createElement("span");
+                span.className = seg.kind === "insert" ? "diff-ins" : "diff-del";
+                span.textContent = seg.text;
+                container.appendChild(span);
+              }
+            });
+            els.cardBody.appendChild(container);
+          } else {
+            const empty = document.createElement("div");
+            empty.className = "text-content is-muted";
+            empty.textContent = "Run a preset or Preview to compare word-level additions and removals.";
+            els.cardBody.appendChild(empty);
+          }
+          return;
+        }
+
+        // Preview tab
+        if (state.phase === "streaming" && !state.preview_text) {
+          const stack = document.createElement("div");
+          stack.className = "shimmer-stack";
+          ["94%", "82%", "64%"].forEach((w) => {
+            const bar = document.createElement("div");
+            bar.className = "shimmer-line";
+            bar.style.width = w;
+            stack.appendChild(bar);
+          });
+          els.cardBody.appendChild(stack);
+          return;
+        }
+
+        const out = document.createElement("div");
+        const hasPreview = Boolean(state.preview_text);
+        out.className = "text-content" + (hasPreview ? "" : " is-muted");
+        out.textContent = hasPreview ? state.preview_text : (state.selected_text || "");
+        if (state.phase === "streaming") {
+          const caret = document.createElement("span");
+          caret.className = "stream-caret";
+          out.appendChild(caret);
+        }
+        els.cardBody.appendChild(out);
+
+        if (state.error) {
+          const err = document.createElement("div");
+          err.className = "error-inline";
+          err.textContent = state.error;
+          els.cardBody.appendChild(err);
+        }
+      }
+
+      function applyState(state) {
+        if (!state) return;
+        lastState = state;
+
+        els.selectionMeta.textContent = String(state.selected_chars || 0) + " chars selected";
+        els.providerPill.textContent = state.provider_badge || "Gemini";
+
+        if (document.activeElement !== els.commandInput || els.commandInput.value !== (state.command || "")) {
+          if (state.command !== undefined && state.command !== els.commandInput.value) {
+            els.commandInput.value = state.command;
+          }
+        }
+
+        const listening = Boolean(state.is_listening);
+        els.commandWell.classList.toggle("is-listening", listening);
+        els.micBtn.classList.toggle("active", listening);
+        els.micSvg.style.display = listening ? "none" : "block";
+        els.micWave.style.display = listening ? "inline-flex" : "none";
+        els.listenLabel.textContent = listening ? "Stop" : "Listen";
+
+        const hasVoice = Boolean(state.has_voice);
+        const hasStream = Boolean(state.has_stream);
+        els.micBtn.disabled = !hasVoice;
+        els.btnListen.disabled = !hasVoice;
+        els.btnPreview.disabled = !hasStream || state.phase === "streaming";
+        els.btnRetry.disabled = !hasStream || state.phase === "streaming";
+
+        document.querySelectorAll(".seg-tab").forEach((el) => {
+          el.classList.toggle("active", el.getAttribute("data-tab") === currentTab);
+        });
+
+        renderPresets(state);
+        renderStatus(state);
+        renderBody(state);
+      }
+
+      function setTab(tabName) {
+        currentTab = tabName;
+        if (lastState) {
+          applyState(lastState);
+        }
+      }
+
+      window.__clipboardAI = {
+        applyState: applyState,
+        setTab: setTab,
+      };
+
+      document.querySelectorAll(".seg-tab").forEach((btn) => {
+        btn.addEventListener("click", () => setTab(btn.getAttribute("data-tab") || "preview"));
+      });
+
+      els.commandInput.addEventListener("input", () => {
+        apiCall("set_command", els.commandInput.value);
+      });
+
+      els.commandInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          apiCall("accept", els.commandInput.value, false);
+        }
+      });
+
+      els.btnPreview.addEventListener("click", () => apiCall("run_preview", els.commandInput.value));
+      els.micBtn.addEventListener("click", () => apiCall("toggle_voice"));
+      els.btnListen.addEventListener("click", () => apiCall("toggle_voice"));
+      els.btnRetry.addEventListener("click", () => apiCall("retry"));
+      els.btnCancel.addEventListener("click", () => apiCall("cancel"));
+      els.btnClose.addEventListener("click", () => apiCall("cancel"));
+      els.btnCopy.addEventListener("click", () => apiCall("accept", els.commandInput.value, true));
+      els.btnReplace.addEventListener("click", () => apiCall("accept", els.commandInput.value, false));
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          apiCall("cancel");
+          return;
+        }
+        if (event.altKey && !event.ctrlKey && !event.metaKey) {
+          const idx = Number(event.key);
+          if (idx >= 1 && idx <= 9 && lastState && Array.isArray(lastState.presets)) {
+            const match = lastState.presets.find((p) => p.shortcut_index === idx);
+            if (match) {
+              event.preventDefault();
+              apiCall("select_preset", match.id);
+              return;
+            }
+          }
+        }
+        if (event.ctrlKey && !event.altKey) {
+          const lower = event.key.toLowerCase();
+          if (lower === "l") {
+            event.preventDefault();
+            apiCall("toggle_voice");
+          } else if (lower === "r") {
+            event.preventDefault();
+            apiCall("retry");
+          } else if (lower === "1") {
+            event.preventDefault();
+            setTab("preview");
+          } else if (lower === "2") {
+            event.preventDefault();
+            setTab("diff");
+          } else if (lower === "3") {
+            event.preventDefault();
+            setTab("original");
+          } else if (event.shiftKey && lower === "c") {
+            event.preventDefault();
+            apiCall("accept", els.commandInput.value, true);
+          }
+        }
+      });
+
+      function initWhenReady() {
+        if (window.pywebview && window.pywebview.api) {
+          apiCall("ready");
+          setTimeout(() => els.commandInput.focus(), 60);
+        }
+      }
+
+      window.addEventListener("pywebviewready", initWhenReady);
+      initWhenReady();
+    })();
+  </script>
+</body>
+</html>

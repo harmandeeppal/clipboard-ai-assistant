@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;" />
+  <title>Clipboard AI Assistant — Settings</title>
+  <style>
+    /*__INLINE_TOKENS_CSS__*/
+
+    .studio {
+      display: grid;
+      grid-template-columns: 196px 1fr;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow-inset-top);
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      background: #0d0d10;
+      border-right: 1px solid var(--border-subtle);
+      padding: 16px 12px 14px;
+      gap: 18px;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 6px;
+    }
+
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--text-primary);
+      color: var(--accent-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-name {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .brand-ver {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-align: left;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-inset-top);
+    }
+
+    .keyring-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .keyring-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .keyring-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-primary);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-dot.ok {
+      background: var(--ok);
+    }
+
+    /* Main Pane */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--bg-canvas);
+    }
+
+    .pane-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 22px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .pane-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .pane-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .icon-close {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+
+    .icon-close:hover {
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
+    }
+
+    .pane-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 22px 14px;
+      user-select: text;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    /* Provider choice cards */
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .choice-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      text-align: left;
+      transition: background var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .choice-card:hover {
+      background: var(--bg-surface);
+      border-color: var(--border-default);
+    }
+
+    .choice-card.selected {
+      background: var(--bg-surface);
+      border-color: var(--text-primary);
+      box-shadow: var(--shadow-inset-top);
+    }
+
+    .choice-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .choice-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .radio-ring {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .choice-card.selected .radio-ring {
+      border-color: var(--text-primary);
+    }
+
+    .choice-card.selected .radio-ring::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-primary);
+    }
+
+    .choice-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.38;
+    }
+
+    /* Segmented 3-way control */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 3px;
+      border-radius: 9px;
+      background: #0d0d10;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .seg-btn {
+      height: 30px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+
+    .seg-btn:hover {
+      color: var(--text-secondary);
+    }
+
+    .seg-btn.active {
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-inset-top);
+    }
+
+    /* Fields */
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .text-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color var(--transition-fast), background var(--transition-fast);
+    }
+
+    .text-input:focus {
+      border-color: var(--border-focus);
+      background: #1c1c20;
+    }
+
+    .text-input.has-btn {
+      padding-right: 36px;
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .eye-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-surface);
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .check-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .check-row input {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      position: relative;
+      cursor: pointer;
+    }
+
+    .check-row input:checked {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+    }
+
+    .check-row input:checked::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 1px;
+      width: 4px;
+      height: 8px;
+      border: solid #09090b;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    /* Slider card */
+    .setting-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .setting-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .value-badge {
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-primary);
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--bg-surface-active);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      border: 2px solid #09090b;
+      cursor: pointer;
+    }
+
+    .size-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .size-chip {
+      height: 32px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .size-chip.active {
+      background: var(--bg-surface-active);
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+    }
+
+    /* Hotkeys */
+    .hotkey-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .hotkey-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hotkey-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .hotkey-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .keycap-preview {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .keycap-plus {
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+
+    /* Footer */
+    .pane-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 22px;
+      border-top: 1px solid var(--border-subtle);
+      background: #101013;
+      flex-shrink: 0;
+    }
+
+    .footer-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .footer-note.error {
+      color: var(--err-text);
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .btn-ghost {
+      color: var(--text-secondary);
+      border: 1px solid var(--border-default);
+      background: transparent;
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .btn-primary {
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+      border: 1px solid #ffffff;
+      font-weight: 600;
+      padding: 0 16px;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-bg-hover);
+    }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand pywebview-drag-region">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
+          </svg>
+        </div>
+        <div class="brand-meta">
+          <span class="brand-name">Clipboard AI</span>
+          <span class="brand-ver">Settings Studio</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" role="tablist">
+        <button class="nav-item active" data-section="providers" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <rect x="9" y="9" width="6" height="6" />
+          </svg>
+          <span>Providers</span>
+        </button>
+        <button class="nav-item" data-section="audio" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="12" rx="3" />
+            <path d="M5 10a7 7 0 0 0 14 0M12 17v4M9 21h6" />
+          </svg>
+          <span>Voice &amp; Audio</span>
+        </button>
+        <button class="nav-item" data-section="hotkeys" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h8" />
+          </svg>
+          <span>Hotkeys</span>
+        </button>
+      </nav>
+
+      <div class="keyring-card">
+        <div class="keyring-top">
+          <span>OS KEYRING</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </div>
+        <div class="keyring-status">
+          <span class="status-dot" id="keyring-dot"></span>
+          <span id="keyring-label">Checking…</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Main Pane -->
+    <main class="main">
+      <header class="pane-header pywebview-drag-region">
+        <div>
+          <h1 class="pane-title" id="pane-title">Providers</h1>
+          <p class="pane-sub" id="pane-sub">Choose your AI engine, speech provider, and OS keyring credentials.</p>
+        </div>
+        <button class="icon-close no-drag" id="btn-close" aria-label="Close" title="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="pane-body">
+        <!-- Providers -->
+        <section class="tab-panel active" id="panel-providers">
+          <div>
+            <div class="section-label">LLM Provider</div>
+            <div class="card-grid">
+              <button type="button" class="choice-card selected" data-llm="gemini">
+                <div class="choice-head">
+                  <span class="choice-title">Gemini Cloud</span>
+                  <span class="radio-ring"></span>
+                </div>
+                <span class="choice-desc">Fast streaming &amp; 1-hop multimodal voice refinement via API key.</span>
+              </button>
+              <button type="button" class="choice-card" data-llm="ollama">
+                <div class="choice-head">
+                  <span class="choice-title">Local Ollama</span>
+                  <span class="radio-ring"></span>
+                </div>
+                <span class="choice-desc">100% offline inference on loopback localhost. Zero cloud keys required.</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-label">Voice / Speech-to-Text</div>
+            <div class="segmented">
+              <button type="button" class="seg-btn active" data-stt="gemini">Gemini Native</button>
+              <button type="button" class="seg-btn" data-stt="whisper">Local Whisper</button>
+              <button type="button" class="seg-btn" data-stt="google">Google Cloud</button>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="gemini-model">Gemini Model</label>
+              <input class="text-input" id="gemini-model" type="text" placeholder="gemini-3.5-flash-lite" />
+            </div>
+            <div class="field">
+              <label for="gemini-key">Gemini API Key</label>
+              <div class="input-wrap">
+                <input class="text-input has-btn" id="gemini-key" type="password" placeholder="Leave blank to keep existing" />
+                <button type="button" class="eye-btn" id="btn-toggle-key" aria-label="Toggle visibility">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <label class="check-row">
+                <input type="checkbox" id="clear-key" />
+                <span>Clear stored key from OS Keyring</span>
+              </label>
+            </div>
+            <div class="field">
+              <label for="ollama-url">Ollama Base URL</label>
+              <input class="text-input" id="ollama-url" type="text" placeholder="http://127.0.0.1:11434" />
+            </div>
+            <div class="field">
+              <label for="ollama-model">Ollama Model</label>
+              <input class="text-input" id="ollama-model" type="text" placeholder="llama3.2" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Voice & Audio -->
+        <section class="tab-panel" id="panel-audio">
+          <div class="setting-card">
+            <div class="setting-row-top">
+              <div>
+                <div class="hotkey-title">Silence Auto-Stop (VAD)</div>
+                <div class="hotkey-desc">Automatically end recording after trailing silence is detected.</div>
+              </div>
+              <span class="value-badge" id="silence-badge">0.8s</span>
+            </div>
+            <div class="range-row">
+              <input type="range" id="silence-range" min="0.4" max="3.0" step="0.1" value="0.8" />
+              <input class="text-input" id="silence-input" type="text" style="width:74px;text-align:center;" />
+            </div>
+          </div>
+
+          <div class="setting-card">
+            <div>
+              <div class="hotkey-title">Whisper Local Model Size</div>
+              <div class="hotkey-desc">Used when Voice / STT is set to Local Whisper (requires optional extra).</div>
+            </div>
+            <div class="size-grid" id="whisper-sizes">
+              <button type="button" class="size-chip" data-size="tiny.en">tiny.en</button>
+              <button type="button" class="size-chip active" data-size="base.en">base.en</button>
+              <button type="button" class="size-chip" data-size="small.en">small.en</button>
+              <button type="button" class="size-chip" data-size="medium.en">medium.en</button>
+            </div>
+            <input class="text-input" id="whisper-model" type="text" placeholder="Custom model name (e.g. base.en)" />
+          </div>
+        </section>
+
+        <!-- Hotkeys -->
+        <section class="tab-panel" id="panel-hotkeys">
+          <div class="hotkey-card">
+            <div class="hotkey-top">
+              <div>
+                <div class="hotkey-title">Dictate</div>
+                <div class="hotkey-desc">Capture speech and insert text at the active cursor.</div>
+              </div>
+              <div class="keycap-preview" id="preview-dictate"></div>
+            </div>
+            <input class="text-input" id="hk-dictate" type="text" placeholder="ctrl+alt+space" />
+          </div>
+
+          <div class="hotkey-card">
+            <div class="hotkey-top">
+              <div>
+                <div class="hotkey-title">Voice Refine</div>
+                <div class="hotkey-desc">Transform selected text using a single spoken command.</div>
+              </div>
+              <div class="keycap-preview" id="preview-voice"></div>
+            </div>
+            <input class="text-input" id="hk-voice" type="text" placeholder="ctrl+alt+right" />
+          </div>
+
+          <div class="hotkey-card">
+            <div class="hotkey-top">
+              <div>
+                <div class="hotkey-title">Command Bar</div>
+                <div class="hotkey-desc">Open the floating Spotlight bar with presets and live diff preview.</div>
+              </div>
+              <div class="keycap-preview" id="preview-popup"></div>
+            </div>
+            <input class="text-input" id="hk-popup" type="text" placeholder="ctrl+alt+p" />
+          </div>
+        </section>
+      </div>
+
+      <footer class="pane-footer">
+        <span class="footer-note" id="footer-note">Saved in %APPDATA% &amp; OS Keyring</span>
+        <div class="footer-actions">
+          <button type="button" class="btn btn-ghost" id="btn-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-save">Save Changes</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const sectionMeta = {
+        providers: ["Providers", "Choose your AI engine, speech provider, and OS keyring credentials."],
+        audio: ["Voice & Audio", "Tune end-of-speech silence detection and offline Whisper model sizing."],
+        hotkeys: ["Hotkeys", "Global release-triggered shortcuts active across desktop applications."],
+      };
+
+      const state = {
+        llm_provider: "gemini",
+        stt_provider: "gemini",
+        whisper_model_size: "base.en",
+      };
+
+      const els = {
+        paneTitle: document.getElementById("pane-title"),
+        paneSub: document.getElementById("pane-sub"),
+        keyringDot: document.getElementById("keyring-dot"),
+        keyringLabel: document.getElementById("keyring-label"),
+        geminiModel: document.getElementById("gemini-model"),
+        geminiKey: document.getElementById("gemini-key"),
+        clearKey: document.getElementById("clear-key"),
+        ollamaUrl: document.getElementById("ollama-url"),
+        ollamaModel: document.getElementById("ollama-model"),
+        silenceRange: document.getElementById("silence-range"),
+        silenceInput: document.getElementById("silence-input"),
+        silenceBadge: document.getElementById("silence-badge"),
+        whisperModel: document.getElementById("whisper-model"),
+        hkDictate: document.getElementById("hk-dictate"),
+        hkVoice: document.getElementById("hk-voice"),
+        hkPopup: document.getElementById("hk-popup"),
+        footerNote: document.getElementById("footer-note"),
+      };
+
+      function apiCall(method, ...args) {
+        if (window.pywebview && window.pywebview.api && typeof window.pywebview.api[method] === "function") {
+          return window.pywebview.api[method](...args);
+        }
+        return Promise.resolve(null);
+      }
+
+      function renderKeycaps(containerId, combo) {
+        const host = document.getElementById(containerId);
+        while (host.firstChild) host.removeChild(host.firstChild);
+        const parts = String(combo || "").split("+").map((p) => p.trim()).filter(Boolean);
+        parts.forEach((part, idx) => {
+          if (idx > 0) {
+            const plus = document.createElement("span");
+            plus.className = "keycap-plus";
+            plus.textContent = "+";
+            host.appendChild(plus);
+          }
+          const kbd = document.createElement("span");
+          kbd.className = "kbd";
+          kbd.textContent = part.charAt(0).toUpperCase() + part.slice(1);
+          host.appendChild(kbd);
+        });
+      }
+
+      function syncSelections() {
+        document.querySelectorAll(".choice-card[data-llm]").forEach((card) => {
+          card.classList.toggle("selected", card.getAttribute("data-llm") === state.llm_provider);
+        });
+        document.querySelectorAll(".seg-btn[data-stt]").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-stt") === state.stt_provider);
+        });
+        document.querySelectorAll(".size-chip[data-size]").forEach((chip) => {
+          chip.classList.toggle("active", chip.getAttribute("data-size") === els.whisperModel.value.trim());
+        });
+      }
+
+      function switchSection(name) {
+        document.querySelectorAll(".nav-item[data-section]").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-section") === name);
+        });
+        document.querySelectorAll(".tab-panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.id === "panel-" + name);
+        });
+        const meta = sectionMeta[name] || sectionMeta.providers;
+        els.paneTitle.textContent = meta[0];
+        els.paneSub.textContent = meta[1];
+      }
+
+      function applyInitialState(data) {
+        if (!data) return;
+        state.llm_provider = data.llm_provider || "gemini";
+        state.stt_provider = data.stt_provider || "gemini";
+        els.geminiModel.value = data.gemini_model || "";
+        els.ollamaUrl.value = data.ollama_base_url || "";
+        els.ollamaModel.value = data.ollama_model || "";
+        els.whisperModel.value = data.whisper_model_size || "base.en";
+        els.hkDictate.value = data.hotkey_dictate || "";
+        els.hkVoice.value = data.hotkey_refine_voice || "";
+        els.hkPopup.value = data.hotkey_refine_popup || "";
+        const sil = String(data.silence_timeout_s || "0.8");
+        els.silenceInput.value = sil;
+        els.silenceRange.value = String(Math.min(3.0, Math.max(0.4, Number(sil) || 0.8)));
+        els.silenceBadge.textContent = sil + "s";
+
+        const configured = Boolean(data.has_gemini_api_key);
+        els.keyringDot.classList.toggle("ok", configured);
+        els.keyringLabel.textContent = configured ? "API key configured" : "No API key stored";
+
+        renderKeycaps("preview-dictate", els.hkDictate.value);
+        renderKeycaps("preview-voice", els.hkVoice.value);
+        renderKeycaps("preview-popup", els.hkPopup.value);
+        syncSelections();
+      }
+
+      window.__clipboardSettings = {
+        applyState: applyInitialState,
+        switchSection: switchSection,
+      };
+
+      document.querySelectorAll(".nav-item[data-section]").forEach((btn) => {
+        btn.addEventListener("click", () => switchSection(btn.getAttribute("data-section")));
+      });
+
+      document.querySelectorAll(".choice-card[data-llm]").forEach((card) => {
+        card.addEventListener("click", () => {
+          state.llm_provider = card.getAttribute("data-llm") || "gemini";
+          syncSelections();
+        });
+      });
+
+      document.querySelectorAll(".seg-btn[data-stt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.stt_provider = btn.getAttribute("data-stt") || "gemini";
+          syncSelections();
+        });
+      });
+
+      document.querySelectorAll(".size-chip[data-size]").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          els.whisperModel.value = chip.getAttribute("data-size") || "base.en";
+          syncSelections();
+        });
+      });
+
+      els.whisperModel.addEventListener("input", syncSelections);
+
+      els.silenceRange.addEventListener("input", () => {
+        els.silenceInput.value = els.silenceRange.value;
+        els.silenceBadge.textContent = els.silenceRange.value + "s";
+      });
+
+      els.silenceInput.addEventListener("input", () => {
+        const val = Number(els.silenceInput.value);
+        if (!Number.isNaN(val)) {
+          els.silenceRange.value = String(Math.min(3.0, Math.max(0.4, val)));
+          els.silenceBadge.textContent = els.silenceInput.value.trim() + "s";
+        }
+      });
+
+      els.hkDictate.addEventListener("input", () => renderKeycaps("preview-dictate", els.hkDictate.value));
+      els.hkVoice.addEventListener("input", () => renderKeycaps("preview-voice", els.hkVoice.value));
+      els.hkPopup.addEventListener("input", () => renderKeycaps("preview-popup", els.hkPopup.value));
+
+      document.getElementById("btn-toggle-key").addEventListener("click", () => {
+        els.geminiKey.type = els.geminiKey.type === "password" ? "text" : "password";
+      });
+
+      document.getElementById("btn-cancel").addEventListener("click", () => apiCall("cancel"));
+      document.getElementById("btn-close").addEventListener("click", () => apiCall("cancel"));
+
+      document.getElementById("btn-save").addEventListener("click", async () => {
+        els.footerNote.classList.remove("error");
+        els.footerNote.textContent = "Saving…";
+        const payload = {
+          llm_provider: state.llm_provider,
+          stt_provider: state.stt_provider,
+          gemini_model: els.geminiModel.value,
+          ollama_base_url: els.ollamaUrl.value,
+          ollama_model: els.ollamaModel.value,
+          whisper_model_size: els.whisperModel.value,
+          hotkey_dictate: els.hkDictate.value,
+          hotkey_refine_voice: els.hkVoice.value,
+          hotkey_refine_popup: els.hkPopup.value,
+          silence_timeout_s: els.silenceInput.value,
+          new_gemini_api_key: els.geminiKey.value,
+          clear_gemini_api_key: Boolean(els.clearKey.checked),
+        };
+        const res = await apiCall("save", payload);
+        if (res && !res.ok) {
+          els.footerNote.classList.add("error");
+          els.footerNote.textContent = res.error || "Unable to save settings.";
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          apiCall("cancel");
+        }
+      });
+
+      async function initWhenReady() {
+        if (window.pywebview && window.pywebview.api) {
+          const data = await apiCall("get_initial_state");
+          applyInitialState(data);
+        }
+      }
+
+      window.addEventListener("pywebviewready", initWhenReady);
+      initWhenReady();
+    })();
+  </script>
+</body>
+</html>

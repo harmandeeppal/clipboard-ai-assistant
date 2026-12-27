@@ -21,6 +21,9 @@ from clipboard_ai.providers.mocks import InMemoryStatusSink
 from clipboard_ai.ui.hud import CompositeStatusSink, FloatingStatusHUD, NullStatusHUD
 from clipboard_ai.ui.settings_dialog import open_settings_dialog
 from clipboard_ai.ui.tray import NullTrayController, SystemTrayController
+from clipboard_ai.ui.webview_command_bar import WebViewCommandPopup
+from clipboard_ai.ui.webview_host import WebViewDesktopHost, is_webview_available
+from clipboard_ai.ui.webview_hud import WebViewStatusHUD
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -176,6 +179,8 @@ def _run_live_daemon(
 ) -> int:
     stop_event = threading.Event()
     assistant_holder: list[object] = []
+    use_webview = is_webview_available()
+    web_host = WebViewDesktopHost(stop_event=stop_event, title=config.ui.popup_title) if use_webview else None
 
     def request_shutdown() -> None:
         stop_event.set()
@@ -210,7 +215,10 @@ def _run_live_daemon(
     def open_settings() -> None:
         def _show() -> None:
             try:
-                saved = open_settings_dialog(config=config, secret_store=KeyringSecretStore())
+                if web_host is not None:
+                    saved = web_host.open_settings(config=config, secret_store=KeyringSecretStore())
+                else:
+                    saved = open_settings_dialog(config=config, secret_store=KeyringSecretStore())
                 if saved:
                     logger.info("Settings updated; restart the assistant to apply new hotkeys or providers.")
             except ClipboardAIError as exc:
@@ -231,8 +239,29 @@ def _run_live_daemon(
     else:
         tray = NullTrayController()
 
-    hud: FloatingStatusHUD | NullStatusHUD = NullStatusHUD() if disable_hud else FloatingStatusHUD()
+    hud: FloatingStatusHUD | WebViewStatusHUD | NullStatusHUD
+    if disable_hud:
+        hud = NullStatusHUD()
+    elif web_host is not None:
+        hud = WebViewStatusHUD(web_host)
+    else:
+        hud = FloatingStatusHUD()
     status_sink = CompositeStatusSink((tray, hud))
+
+    active_llm = (provider_override or config.llm_provider).strip().lower()
+    active_stt = (stt_provider_override or config.stt_provider).strip().lower()
+    popup_override = (
+        WebViewCommandPopup(
+            title=config.ui.popup_title,
+            width_px=max(config.ui.popup_width_px, 680),
+            height_px=max(config.ui.popup_height_px, 500),
+            auto_listen=config.ui.popup_auto_listen,
+            provider_badge=f"{active_llm.title()} · {active_stt.title()}",
+            host=web_host,
+        )
+        if web_host is not None
+        else None
+    )
 
     assistant = build_live_assistant(
         config,
@@ -240,6 +269,7 @@ def _run_live_daemon(
         require_stt=True,
         provider_override=provider_override,
         stt_provider_override=stt_provider_override,
+        popup_override=popup_override,
     )
     assistant_holder.append(assistant)
 
@@ -273,7 +303,10 @@ def _run_live_daemon(
     print("Press Ctrl+C (or use the system tray Quit item) to exit.")
 
     try:
-        hotkeys.wait(stop_event)
+        if web_host is not None:
+            web_host.run_forever()
+        else:
+            hotkeys.wait(stop_event)
     finally:
         hotkeys.unregister_all()
         hud.stop()
