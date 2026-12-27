@@ -6,6 +6,7 @@ import ctypes
 import ctypes.wintypes as wintypes
 import logging
 import platform
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -33,8 +34,11 @@ def get_primary_screen_size() -> tuple[int, int]:
     """Return primary display ``(width, height)`` in pixels with safe fallback."""
     if not is_windows():
         return (1920, 1080)
+    windll: Any = getattr(ctypes, "windll", None)
+    if windll is None:
+        return (1920, 1080)
     try:
-        user32 = ctypes.windll.user32
+        user32 = windll.user32
         width = int(user32.GetSystemMetrics(0))
         height = int(user32.GetSystemMetrics(1))
         if width > 0 and height > 0:
@@ -80,10 +84,13 @@ def apply_windows_chrome(
     """
     if not is_windows() or hwnd <= 0:
         return
+    windll: Any = getattr(ctypes, "windll", None)
+    if windll is None:
+        return
     try:
-        dwmapi = ctypes.windll.dwmapi
-        user32 = ctypes.windll.user32
-        gdi32 = ctypes.windll.gdi32
+        dwmapi = windll.dwmapi
+        user32 = windll.user32
+        gdi32 = windll.gdi32
     except (AttributeError, OSError):
         return
 
