@@ -23,6 +23,8 @@ from clipboard_ai.config.models import (
     UIConfig,
     WhisperConfig,
 )
+from clipboard_ai.config.secrets import ChainedSecretStore, EnvSecretStore, KeyringSecretStore, SecretStore
+from clipboard_ai.config.user_settings import deep_merge_dicts, default_user_settings_path, load_user_overrides
 from clipboard_ai.domain.errors import ConfigError
 from clipboard_ai.providers.http_safety import require_safe_base_url
 
@@ -85,13 +87,12 @@ def _require_number(
     return number
 
 
-def _parse_gemini(raw: Mapping[str, Any], env: Mapping[str, str]) -> GeminiConfig:
+def _parse_gemini(raw: Mapping[str, Any], env: Mapping[str, str], secrets: SecretStore) -> GeminiConfig:
     section = _require_mapping(raw, "gemini")
     base_url = require_safe_base_url(_require_str(section, "base_url", section_name="gemini"))
     model = env.get("CLIPBOARD_AI_GEMINI_MODEL", "").strip() or _require_str(section, "model", section_name="gemini")
     api_key_env = _require_str(section, "api_key_env", section_name="gemini")
-    raw_key = env.get(api_key_env)
-    api_key = raw_key.strip() if raw_key and raw_key.strip() else None
+    api_key = secrets.get_secret(api_key_env)
 
     return GeminiConfig(
         base_url=base_url,
@@ -263,13 +264,20 @@ def load_config(
     *,
     env_path: Path | None = None,
     environ: Mapping[str, str] | None = None,
+    user_settings_path: Path | None = None,
+    secret_store: SecretStore | None = None,
 ) -> AppConfig:
-    """Load and validate application configuration from JSON and environment.
+    """Load and validate application configuration from JSON, user overrides, and secrets.
+
+    When ``environ`` is explicitly supplied (e.g. unit tests), host ``%APPDATA%``
+    overrides and OS keyring lookups are skipped unless explicitly passed.
 
     Args:
         config_path: Optional explicit path to a JSON configuration file.
         env_path: Optional ``.env`` file path (used only when ``environ`` is ``None``).
         environ: Optional mapping overriding ``os.environ`` for deterministic tests.
+        user_settings_path: Optional path to per-user JSON overrides.
+        secret_store: Optional ``SecretStore`` overriding env/keyring resolution.
 
     Returns:
         Validated immutable ``AppConfig`` instance.
@@ -284,18 +292,29 @@ def load_config(
         raise ConfigError(f"Unable to read config file '{resolved_path}': {exc}") from exc
 
     try:
-        raw = json.loads(raw_text)
+        base_raw = json.loads(raw_text)
     except json.JSONDecodeError as exc:
         raise ConfigError(f"Invalid JSON in config file '{resolved_path}': {exc}") from exc
 
-    if not isinstance(raw, Mapping):
+    if not isinstance(base_raw, Mapping):
         raise ConfigError("Top-level configuration must be a JSON object.")
 
-    schema_version = raw.get("schema_version")
+    schema_version = base_raw.get("schema_version")
     if isinstance(schema_version, bool) or schema_version != EXPECTED_SCHEMA_VERSION:
         raise ConfigError(
             f"Unsupported config schema_version: {schema_version!r} (expected {EXPECTED_SCHEMA_VERSION})."
         )
+
+    overrides_path = (
+        user_settings_path
+        if user_settings_path is not None
+        else (default_user_settings_path() if environ is None else None)
+    )
+    raw: Mapping[str, Any]
+    if overrides_path is not None and overrides_path.is_file():
+        raw = deep_merge_dicts(base_raw, load_user_overrides(overrides_path))
+    else:
+        raw = base_raw
 
     if environ is None:
         if env_path is not None:
@@ -303,13 +322,15 @@ def load_config(
         else:
             load_dotenv(override=False)
         env: Mapping[str, str] = os.environ
+        active_secrets: SecretStore = secret_store or ChainedSecretStore(EnvSecretStore(env), KeyringSecretStore())
     else:
         env = environ
+        active_secrets = secret_store or EnvSecretStore(env)
 
     return AppConfig(
         schema_version=schema_version,
         llm_provider=_parse_llm_provider(raw, env),
-        gemini=_parse_gemini(raw, env),
+        gemini=_parse_gemini(raw, env, active_secrets),
         ollama=_parse_ollama(raw, env),
         speech=_parse_speech(raw, env),
         audio=_parse_audio(raw),

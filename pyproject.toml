@@ -24,6 +24,7 @@ whisper = [
 desktop = [
     "customtkinter>=5.2.2",
     "keyboard>=0.13.5",
+    "keyring>=25.0.0",
     "pyperclip>=1.9.0",
     "pystray>=0.19.5",
     "Pillow>=10.4.0",
@@ -59,7 +60,19 @@ warn_unreachable = true
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["keyboard", "pyperclip", "pystray", "PIL", "PIL.*", "pyaudio", "google.*", "faster_whisper", "customtkinter"]
+module = [
+    "keyboard",
+    "keyring",
+    "keyring.*",
+    "pyperclip",
+    "pystray",
+    "PIL",
+    "PIL.*",
+    "pyaudio",
+    "google.*",
+    "faster_whisper",
+    "customtkinter",
+]
 ignore_missing_imports = true
 
 [tool.ruff]
