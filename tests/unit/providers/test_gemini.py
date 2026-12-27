@@ -139,3 +139,40 @@ def test_does_not_retry_client_400_and_handles_bad_json():
     )
     with pytest.raises(ProviderError, match="invalid JSON"):
         bad_json_provider.refine_text(text="hello", command="fix")
+
+
+def test_stream_refine_text_parses_sse_events():
+    closed = {"done": False}
+
+    class _FakeStreamResponse:
+        status_code = 200
+
+        def iter_lines(self, decode_unicode: bool = True):
+            _ = decode_unicode
+            yield 'data: {"candidates":[{"content":{"parts":[{"text":"Hello "}]}}]}'
+            yield ""
+            yield 'data: {"candidates":[{"content":{"parts":[{"text":"world."}]}}]}'
+            yield "data: [DONE]"
+
+        def close(self):
+            closed["done"] = True
+
+    seen_url: dict[str, object] = {}
+
+    def fake_post(url: str, *, headers: dict, json: dict, timeout: float, stream: bool = False):
+        seen_url["url"] = url
+        seen_url["stream"] = stream
+        _ = (headers, json, timeout)
+        return _FakeStreamResponse()
+
+    provider = GeminiLLMProvider(
+        base_url="https://generativelanguage.googleapis.com",
+        model="gemini-3.5-flash-lite",
+        api_key="AIzaTestKey12345678901234567890",
+        http_post=fake_post,
+    )
+    chunks = list(provider.stream_refine_text(text="raw", command="fix"))
+    assert "".join(chunks) == "Hello world."
+    assert "alt=sse" in str(seen_url["url"])
+    assert seen_url["stream"] is True
+    assert closed["done"] is True

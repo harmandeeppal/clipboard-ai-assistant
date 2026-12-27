@@ -4,6 +4,12 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Added (`P2-06`)
+- Added streaming refinement (`StreamingLLMProvider.stream_refine_text`) via Gemini SSE (`alt=sse`), Ollama NDJSON, and deterministic `MockLLMProvider`.
+- Added 1-click prompt presets (`src/clipboard_ai/ui/presets.py`), ephemeral in-memory `RefinementHistory` + `undo_last_refinement()` (`src/clipboard_ai/ui/history.py`), and pure `CommandBarState` (`src/clipboard_ai/ui/command_bar_state.py`).
+- Added `ModernCommandPopup` (CustomTkinter rounded dark floating command bar with live Before -> After streaming preview, Accept/Copy/Retry/Cancel, and Tkinter fallback).
+- Added `FloatingStatusHUD` borderless status pill + `CompositeStatusSink` and `--no-hud` CLI flag, plus **Undo Last Refinement** tray menu item.
+
 ### Added (`P2-05`, `P2-02`)
 - Added in-memory PCM16-to-WAV encoder (`src/clipboard_ai/providers/audio_encoding.py`, zero temp files).
 - Added `GeminiSTTProvider` and one-hop `GeminiAudioCommandRefiner` (`AudioCommandRefiner` protocol) with `x-goog-api-key` auth, XML delimiter escaping, and retry/backoff.

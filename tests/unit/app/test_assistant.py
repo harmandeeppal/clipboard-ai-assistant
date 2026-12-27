@@ -143,3 +143,36 @@ def test_voice_refine_uses_one_hop_multimodal_refiner_when_configured():
     assert res.output_text == "Dear team, please send the update."
     assert clipboard.replaced_texts == ["Dear team, please send the update."]
     assert len(calls) == 1
+
+
+def test_popup_reuses_preview_supports_copy_only_and_undo():
+    assistant, clipboard, _ = _make_assistant(
+        selected_text="original text",
+        popup_submission=PopupSubmission(
+            command="polish",
+            cancelled=False,
+            preview_output="pre-streamed output",
+        ),
+    )
+    res = assistant.refine_selection_with_popup()
+    assert res.status is ActionStatus.SUCCEEDED
+    assert res.output_text == "pre-streamed output"
+    assert clipboard.replaced_texts == ["pre-streamed output"]
+
+    undo_res = assistant.undo_last_refinement()
+    assert undo_res.status is ActionStatus.SUCCEEDED
+    assert clipboard.replaced_texts[-1] == "original text"
+
+    copy_asst, copy_clip, _ = _make_assistant(
+        selected_text="keep selection",
+        popup_submission=PopupSubmission(
+            command="polish",
+            cancelled=False,
+            preview_output="copied only",
+            copy_only=True,
+        ),
+    )
+    copy_res = copy_asst.refine_selection_with_popup()
+    assert copy_res.status is ActionStatus.SUCCEEDED
+    assert copy_clip.inserted_texts == ["copied only"]
+    assert copy_clip.replaced_texts == []

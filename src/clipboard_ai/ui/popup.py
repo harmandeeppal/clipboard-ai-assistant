@@ -147,12 +147,14 @@ class TkinterCommandPopup:
         *,
         selected_text: str,
         transcribe_once: Callable[[threading.Event], str | None] | None = None,
+        stream_preview: Callable[[str], object] | None = None,
     ) -> PopupSubmission:
         """Display the modal popup and return the user's command or cancellation.
 
         Raises:
             ClipboardAIError: When Tkinter cannot initialize a display.
         """
+        _ = stream_preview
         try:
             import tkinter as tk
         except ImportError as exc:

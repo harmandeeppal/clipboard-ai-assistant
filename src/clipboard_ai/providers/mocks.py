@@ -8,7 +8,7 @@ from clipboard_ai.domain.models import AudioCapture, PopupSubmission
 
 if TYPE_CHECKING:
     import threading
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
 
 class MockLLMProvider:
@@ -30,6 +30,13 @@ class MockLLMProvider:
                 cleaned = cleaned[0].upper() + cleaned[1:]
             return cleaned if cleaned.endswith(".") else f"{cleaned}."
         return f"[{command.strip()}] {text.strip()}"
+
+    def stream_refine_text(self, *, text: str, command: str) -> Iterator[str]:
+        """Yield word-by-word chunks of ``refine_text`` for offline streaming tests."""
+        full = self.refine_text(text=text, command=command)
+        words = full.split(" ")
+        for index, word in enumerate(words):
+            yield word if index == 0 else f" {word}"
 
 
 class MockSTTProvider:
@@ -108,9 +115,10 @@ class MockCommandPopup:
         *,
         selected_text: str,
         transcribe_once: Callable[[threading.Event], str | None] | None = None,
+        stream_preview: Callable[[str], Iterator[str]] | None = None,
     ) -> PopupSubmission:
         """Return the preconfigured popup result without opening a GUI window."""
-        _ = (selected_text, transcribe_once)
+        _ = (selected_text, transcribe_once, stream_preview)
         return self._submission
 
 

@@ -11,9 +11,10 @@ from typing import TYPE_CHECKING
 from clipboard_ai.app.logging_setup import bind_action_context, set_session_id
 from clipboard_ai.domain.errors import ClipboardAIError
 from clipboard_ai.domain.models import ActionKind, ActionResult, ActionStatus
+from clipboard_ai.ui.history import RefinementHistory
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
     from clipboard_ai.domain.protocols import (
         AudioCommandRefiner,
@@ -77,6 +78,7 @@ class ClipboardAssistant:
         self._monotonic = monotonic
         self._lock = threading.Lock()
         self._paused = False
+        self.history = RefinementHistory()
         self.session_id = session_id or _new_id(10)
         set_session_id(self.session_id)
 
@@ -244,6 +246,12 @@ class ClipboardAssistant:
                 self._emit("processing", "Refining text")
                 refined = self._llm.refine_text(text=selected, command=command)
             self._clipboard.replace_selection(refined)
+            self.history.record(
+                action_id=action_id,
+                command=command,
+                original_text=selected,
+                refined_text=refined,
+            )
             self._emit("ready", "Text refined")
             return self._result(
                 action_id=action_id,
@@ -282,9 +290,19 @@ class ClipboardAssistant:
                     message="No text selected.",
                 )
             self._emit("listening", "Awaiting command")
+
+            def _stream_preview(cmd: str) -> Iterator[str]:
+                streamer = getattr(self._llm, "stream_refine_text", None)
+                if callable(streamer):
+                    chunks: Iterator[str] = streamer(text=selected, command=cmd)
+                    yield from chunks
+                else:
+                    yield self._llm.refine_text(text=selected, command=cmd)
+
             submission = self._popup.prompt(
                 selected_text=selected,
                 transcribe_once=self._transcribe_once,
+                stream_preview=_stream_preview,
             )
             if submission.cancelled or not submission.command.strip():
                 self._emit("ready", "Ready")
@@ -297,10 +315,26 @@ class ClipboardAssistant:
                     message="Command cancelled.",
                 )
             command = submission.command.strip()
-            self._emit("processing", "Refining text")
-            refined = self._llm.refine_text(text=selected, command=command)
-            self._clipboard.replace_selection(refined)
-            self._emit("ready", "Text refined")
+            if submission.preview_output and submission.preview_output.strip():
+                refined = submission.preview_output.strip()
+            else:
+                self._emit("processing", "Refining text")
+                refined = self._llm.refine_text(text=selected, command=command)
+
+            if submission.copy_only:
+                self._emit("ready", "Output copied")
+                self._clipboard.insert_text(refined)
+                msg = f"Copied {len(refined)} refined characters."
+            else:
+                self._clipboard.replace_selection(refined)
+                self.history.record(
+                    action_id=action_id,
+                    command=command,
+                    original_text=selected,
+                    refined_text=refined,
+                )
+                self._emit("ready", "Text refined")
+                msg = f"Refined {len(selected)} characters via popup."
             return self._result(
                 action_id=action_id,
                 kind=ActionKind.REFINE_POPUP,
@@ -309,10 +343,39 @@ class ClipboardAssistant:
                 input_chars=len(selected),
                 output_text=refined,
                 command=command,
-                message=f"Refined {len(selected)} characters via popup.",
+                message=msg,
             )
 
         return self._run_guarded(ActionKind.REFINE_POPUP, _execute)
+
+    def undo_last_refinement(self) -> ActionResult:
+        """Restore the original text from the most recent in-memory refinement."""
+
+        def _execute(action_id: str, started: float) -> ActionResult:
+            entry = self.history.latest()
+            if entry is None:
+                self._emit("ready", "Nothing to undo")
+                return self._result(
+                    action_id=action_id,
+                    kind=ActionKind.REFINE_TEXT,
+                    status=ActionStatus.EMPTY_INPUT,
+                    started=started,
+                    message="No refinement history available to undo.",
+                )
+            self._clipboard.replace_selection(entry.original_text)
+            self._emit("ready", "Undo applied")
+            return self._result(
+                action_id=action_id,
+                kind=ActionKind.REFINE_TEXT,
+                status=ActionStatus.SUCCEEDED,
+                started=started,
+                input_chars=len(entry.refined_text),
+                output_text=entry.original_text,
+                command="undo",
+                message=f"Restored {len(entry.original_text)} original characters.",
+            )
+
+        return self._run_guarded(ActionKind.REFINE_TEXT, _execute)
 
     def refine_text(self, *, text: str, command: str) -> ActionResult:
         """Refine explicit ``text`` with ``command`` without touching clipboard or mic."""

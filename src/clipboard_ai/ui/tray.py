@@ -53,6 +53,8 @@ class SystemTrayController:
         on_toggle_pause: Callable[[], bool],
         on_quit: Callable[[], None],
         on_open_popup: Callable[[], None] | None = None,
+        on_undo: Callable[[], None] | None = None,
+        on_open_settings: Callable[[], None] | None = None,
         pystray_module: object | None = None,
         pil_image_module: object | None = None,
         pil_draw_module: object | None = None,
@@ -60,6 +62,8 @@ class SystemTrayController:
         self._title = title
         self._on_toggle_pause = on_toggle_pause
         self._on_open_popup = on_open_popup
+        self._on_undo = on_undo
+        self._on_open_settings = on_open_settings
         self._on_quit = on_quit
         self._pystray: Any = pystray_module
         self._pil_image: Any = pil_image_module
@@ -93,6 +97,14 @@ class SystemTrayController:
         if self._on_open_popup is not None:
             self._on_open_popup()
 
+    def _handle_undo(self, _icon: object = None, _item: object = None) -> None:
+        if self._on_undo is not None:
+            self._on_undo()
+
+    def _handle_open_settings(self, _icon: object = None, _item: object = None) -> None:
+        if self._on_open_settings is not None:
+            self._on_open_settings()
+
     def _handle_quit(self, _icon: object = None, _item: object = None) -> None:
         self._on_quit()
 
@@ -112,7 +124,11 @@ class SystemTrayController:
                 ),
             ]
             if self._on_open_popup is not None:
-                items.append(pystray.MenuItem("Open Command Popup", self._handle_open_popup))
+                items.append(pystray.MenuItem("Open Command Bar", self._handle_open_popup))
+            if self._on_undo is not None:
+                items.append(pystray.MenuItem("Undo Last Refinement", self._handle_undo))
+            if self._on_open_settings is not None:
+                items.append(pystray.MenuItem("Settings...", self._handle_open_settings))
             items.append(pystray.MenuItem("Quit", self._handle_quit))
             menu = pystray.Menu(*items)
             self._icon = pystray.Icon(
