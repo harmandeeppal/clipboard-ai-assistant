@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -34,7 +35,12 @@ VALID_STT_PROVIDERS = frozenset({"gemini", "google", "whisper"})
 
 
 def default_config_path() -> Path:
-    """Return the default repository configuration file path."""
+    """Return the default configuration file path (source tree or PyInstaller bundle)."""
+    meipass = getattr(sys, "_MEIPASS", None)
+    if isinstance(meipass, str) and meipass:
+        bundled = Path(meipass) / "config" / "default_config.json"
+        if bundled.is_file():
+            return bundled
     return Path(__file__).resolve().parents[3] / "config" / "default_config.json"
 
 

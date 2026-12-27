@@ -6,8 +6,8 @@
 |---|---|---|---|
 | `P0` | Security & Standards Foundation | Done | Untrack `.env`, fix `.gitignore`, add `.env.example`/`.gitattributes`, persist `AGENTS.md`, tailored `docs/standards/`, architecture docs, and ADRs |
 | `P1` | Modular Core, Desktop UX & CI | Done | `pyproject.toml`, `config/default_config.json`, `src/clipboard_ai/`, Tkinter popup + system tray, offline `--demo` & CLI, deterministic test suite, `Invoke-TestSuite.ps1`, pre-push hook, GitHub Actions CI |
-| `P2` | Live Extensions & Quality Gates | In progress | `P2-01` Ollama local LLM provider (Done), `P2-03` strict `mypy` + CI badges (Done), `P2-04` RMS VAD & debounced hotkeys (Done), `P2-02` local Whisper STT adapter (Planned) |
-| `P3` | Packaging & Distribution | Planned | Windows executable packaging / installer, automated release workflow, user hotkey customization UI |
+| `P2` | Live Extensions & Modern UX | Done | `P2-01` Ollama local LLM, `P2-02` lazy Whisper STT, `P2-03` strict `mypy` + badges, `P2-04` RMS VAD & debounced hotkeys, `P2-05` Gemini native audio + 1-hop multimodal, `P2-06` CustomTkinter streaming command bar + presets + HUD + Undo, `P2-07` OS keyring + `%APPDATA%` + Settings UI |
+| `P3` | Packaging & Distribution | Done | `P3-01` PyInstaller spec + GitHub Actions Windows x64 `.exe` release workflow + `SHA256SUMS.txt` |
 
 ## Work Items
 
@@ -16,8 +16,13 @@
 - `P1-02`: Rewrite portfolio `README.md` and record verified test results in `changelog.md`.
 - `P1-03`: Update default Gemini model to `gemini-3.5-flash-lite` after live API verification.
 - `P2-01`: Add local Ollama LLM provider (`http://127.0.0.1:11434`), shared XML prompt framing, and `--provider {gemini,ollama}` routing.
+- `P2-02`: Add lazy `faster-whisper` local STT adapter (`stt_provider: "whisper"`).
 - `P2-03`: Enforce strict `mypy src` in `Invoke-TestSuite.ps1`, pre-push hook, and CI, and add status badges to `README.md`.
 - `P2-04`: Add stdlib RMS silence auto-stop (VAD), release-triggered debounced hotkeys, worker `session_id` propagation, and clean `smoke_live_audio.py` latency output.
+- `P2-05`: Add Gemini native audio STT and 1-hop multimodal voice refinement (`stt_provider: "gemini"` default).
+- `P2-06`: Add streaming SSE/NDJSON, 1-click presets, ephemeral Undo history, `ModernCommandPopup` (CustomTkinter), and `FloatingStatusHUD` pill.
+- `P2-07`: Add `SecretStore` (OS `keyring`), `%APPDATA%` atomic user settings, and in-app `SettingsDialog`.
+- `P3-01`: Add PyInstaller spec and automated GitHub Actions Windows x64 `.exe` release workflow with smoke tests and SHA-256 checksums.
 
 ## Engineering Debt Register
 
