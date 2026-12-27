@@ -13,11 +13,13 @@ from typing import TYPE_CHECKING
 from clipboard_ai.app.factory import build_live_assistant, build_offline_assistant
 from clipboard_ai.app.logging_setup import configure_logging
 from clipboard_ai.config.loader import load_config, validate_live_credentials
+from clipboard_ai.config.secrets import KeyringSecretStore
 from clipboard_ai.domain.errors import ClipboardAIError
 from clipboard_ai.domain.models import ActionStatus, PopupSubmission
 from clipboard_ai.platform.hotkeys import KeyboardHotkeyBackend
 from clipboard_ai.providers.mocks import InMemoryStatusSink
 from clipboard_ai.ui.hud import CompositeStatusSink, FloatingStatusHUD, NullStatusHUD
+from clipboard_ai.ui.settings_dialog import open_settings_dialog
 from clipboard_ai.ui.tray import NullTrayController, SystemTrayController
 
 if TYPE_CHECKING:
@@ -62,6 +64,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--mock", action="store_true", help="Use offline mock provider with --refine-text.")
     parser.add_argument("--no-tray", action="store_true", help="Disable system tray icon in live mode.")
     parser.add_argument("--no-hud", action="store_true", help="Disable floating status pill HUD in live mode.")
+    parser.add_argument("--settings", action="store_true", help="Open the in-app Settings dialog and exit.")
     return parser
 
 
@@ -204,6 +207,17 @@ def _run_live_daemon(
                 name="tray-undo-worker",
             ).start()
 
+    def open_settings() -> None:
+        def _show() -> None:
+            try:
+                saved = open_settings_dialog(config=config, secret_store=KeyringSecretStore())
+                if saved:
+                    logger.info("Settings updated; restart the assistant to apply new hotkeys or providers.")
+            except ClipboardAIError as exc:
+                logger.warning("Unable to open Settings dialog: %s", exc)
+
+        threading.Thread(target=_show, daemon=True, name="tray-settings-worker").start()
+
     tray: SystemTrayController | NullTrayController
     if config.ui.tray_enabled and not disable_tray:
         tray = SystemTrayController(
@@ -211,6 +225,7 @@ def _run_live_daemon(
             on_toggle_pause=toggle_pause,
             on_open_popup=open_popup,
             on_undo=undo_last,
+            on_open_settings=open_settings,
             on_quit=request_shutdown,
         )
     else:
@@ -282,6 +297,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if args.demo:
             return _run_demo(config)
+        if args.settings:
+            open_settings_dialog(config=config, secret_store=KeyringSecretStore(), config_path=args.config)
+            return 0
         if args.check_config:
             return _run_check_config(config, provider_override=args.provider, stt_provider_override=args.stt_provider)
         if args.refine_text is not None:

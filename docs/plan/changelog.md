@@ -4,6 +4,11 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Added (`P2-07`)
+- Added `SecretStore` protocol (`src/clipboard_ai/config/secrets.py`) with lazy `KeyringSecretStore` (Windows Credential Manager / OS Keychain), `EnvSecretStore`, `ChainedSecretStore`, and `InMemorySecretStore`.
+- Added per-user atomic JSON overrides (`src/clipboard_ai/config/user_settings.py`) in `%APPDATA%/ClipboardAIAssistant/settings.json` (or `$XDG_CONFIG_HOME`) with forbidden-secret-key rejection.
+- Added `SettingsFormController` and CustomTkinter `SettingsDialog` (`src/clipboard_ai/ui/settings_dialog.py`) wired into the System Tray **Settings...** menu item and `--settings` CLI flag, plus ADR-005.
+
 ### Added (`P2-06`)
 - Added streaming refinement (`StreamingLLMProvider.stream_refine_text`) via Gemini SSE (`alt=sse`), Ollama NDJSON, and deterministic `MockLLMProvider`.
 - Added 1-click prompt presets (`src/clipboard_ai/ui/presets.py`), ephemeral in-memory `RefinementHistory` + `undo_last_refinement()` (`src/clipboard_ai/ui/history.py`), and pure `CommandBarState` (`src/clipboard_ai/ui/command_bar_state.py`).
