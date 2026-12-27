@@ -21,12 +21,14 @@ from clipboard_ai.config.models import (
     OllamaConfig,
     SpeechConfig,
     UIConfig,
+    WhisperConfig,
 )
 from clipboard_ai.domain.errors import ConfigError
 from clipboard_ai.providers.http_safety import require_safe_base_url
 
 VALID_LOG_LEVELS = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 VALID_LLM_PROVIDERS = frozenset({"gemini", "ollama"})
+VALID_STT_PROVIDERS = frozenset({"gemini", "google", "whisper"})
 
 
 def default_config_path() -> Path:
@@ -134,16 +136,49 @@ def _parse_ollama(raw: Mapping[str, Any], env: Mapping[str, str]) -> OllamaConfi
     )
 
 
+def _parse_stt_provider(raw: Mapping[str, Any], env: Mapping[str, str]) -> str:
+    raw_value = env.get("CLIPBOARD_AI_STT_PROVIDER", "").strip() or raw.get("stt_provider", "gemini")
+    if not isinstance(raw_value, str) or not raw_value.strip():
+        raise ConfigError("Config 'stt_provider' must be a non-empty string.")
+    provider = raw_value.strip().lower()
+    if provider not in VALID_STT_PROVIDERS:
+        raise ConfigError(f"Unsupported stt_provider '{provider}' (expected one of {sorted(VALID_STT_PROVIDERS)}).")
+    return provider
+
+
 def _parse_speech(raw: Mapping[str, Any], env: Mapping[str, str]) -> SpeechConfig:
     section = _require_mapping(raw, "speech")
     credentials_env = _require_str(section, "credentials_env", section_name="speech")
     raw_path = env.get(credentials_env)
     credentials_path = Path(raw_path.strip()) if raw_path and raw_path.strip() else None
+    multimodal = (
+        _require_bool(section, "multimodal_voice_refine", section_name="speech")
+        if "multimodal_voice_refine" in section
+        else True
+    )
     return SpeechConfig(
         language_code=_require_str(section, "language_code", section_name="speech"),
         credentials_env=credentials_env,
         credentials_path=credentials_path,
         timeout_s=_require_number(section, "timeout_s", section_name="speech", minimum=0.0, strict_min=True),
+        multimodal_voice_refine=multimodal,
+    )
+
+
+def _parse_whisper(raw: Mapping[str, Any], env: Mapping[str, str]) -> WhisperConfig:
+    section_raw = raw.get("whisper")
+    if section_raw is None:
+        return WhisperConfig()
+    if not isinstance(section_raw, Mapping):
+        raise ConfigError("Config section 'whisper' must be an object.")
+    model_size = env.get("CLIPBOARD_AI_WHISPER_MODEL", "").strip() or _require_str(
+        section_raw, "model_size", section_name="whisper"
+    )
+    return WhisperConfig(
+        model_size=model_size,
+        device=_require_str(section_raw, "device", section_name="whisper"),
+        compute_type=_require_str(section_raw, "compute_type", section_name="whisper"),
+        language=_require_str(section_raw, "language", section_name="whisper"),
     )
 
 
@@ -282,6 +317,8 @@ def load_config(
         clipboard=_parse_clipboard(raw),
         ui=_parse_ui(raw),
         logging=_parse_logging(raw, env),
+        stt_provider=_parse_stt_provider(raw, env),
+        whisper=_parse_whisper(raw, env),
     )
 
 
@@ -292,15 +329,15 @@ def validate_live_credentials(config: AppConfig) -> list[str]:
     for preflight diagnostics without printing secret values.
     """
     issues: list[str] = []
-    if config.llm_provider == "gemini" and (
-        not config.gemini.api_key or config.gemini.api_key == "your-gemini-api-key-here"
-    ):
+    needs_gemini = config.llm_provider == "gemini" or config.stt_provider == "gemini"
+    if needs_gemini and (not config.gemini.api_key or config.gemini.api_key == "your-gemini-api-key-here"):
         issues.append(f"Missing environment variable '{config.gemini.api_key_env}' for Gemini API.")
-    if config.speech.credentials_path is None:
-        issues.append(f"Missing environment variable '{config.speech.credentials_env}' for Google Cloud Speech.")
-    elif not config.speech.credentials_path.is_file():
-        issues.append(
-            f"Google Cloud credentials file not found at '{config.speech.credentials_path}' "
-            f"(from '{config.speech.credentials_env}')."
-        )
+    if config.stt_provider == "google":
+        if config.speech.credentials_path is None:
+            issues.append(f"Missing environment variable '{config.speech.credentials_env}' for Google Cloud Speech.")
+        elif not config.speech.credentials_path.is_file():
+            issues.append(
+                f"Google Cloud credentials file not found at '{config.speech.credentials_path}' "
+                f"(from '{config.speech.credentials_env}')."
+            )
     return issues

@@ -43,12 +43,23 @@ class OllamaConfig:
 
 @dataclass(frozen=True)
 class SpeechConfig:
-    """Configuration for the Google Cloud Speech-to-Text adapter."""
+    """Configuration for speech-to-text and multimodal voice refinement."""
 
     language_code: str
     credentials_env: str
     credentials_path: Path | None
     timeout_s: float
+    multimodal_voice_refine: bool = True
+
+
+@dataclass(frozen=True)
+class WhisperConfig:
+    """Configuration for the optional local ``faster-whisper`` STT adapter."""
+
+    model_size: str = "base.en"
+    device: str = "cpu"
+    compute_type: str = "int8"
+    language: str = "en"
 
 
 @dataclass(frozen=True)
@@ -117,3 +128,5 @@ class AppConfig:
     clipboard: ClipboardConfig
     ui: UIConfig
     logging: LoggingConfig
+    stt_provider: str = "gemini"
+    whisper: WhisperConfig = WhisperConfig()

@@ -46,6 +46,24 @@ class SpeechToTextProvider(Protocol):
         """
 
 
+class AudioCommandRefiner(Protocol):
+    """One-hop multimodal refiner applying a spoken audio command directly to text."""
+
+    def refine_with_audio(self, *, text: str, capture: AudioCapture) -> str:
+        """Transform ``text`` according to the spoken command inside ``capture``.
+
+        Args:
+            text: Untrusted source text to transform.
+            capture: Recorded linear PCM16 audio containing the spoken instruction.
+
+        Returns:
+            Refined text returned by the provider.
+
+        Raises:
+            ProviderError: When the multimodal request fails or returns invalid output.
+        """
+
+
 class AudioRecorder(Protocol):
     """Microphone recording backend contract."""
 

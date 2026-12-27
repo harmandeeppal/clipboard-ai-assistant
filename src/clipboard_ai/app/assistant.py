@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from clipboard_ai.domain.protocols import (
+        AudioCommandRefiner,
         AudioRecorder,
         ClipboardBackend,
         CommandPopup,
@@ -58,6 +59,7 @@ class ClipboardAssistant:
         clipboard: ClipboardBackend,
         status_sink: StatusSink,
         popup: CommandPopup | None = None,
+        audio_refiner: AudioCommandRefiner | None = None,
         max_recording_s: float = 15.0,
         session_id: str | None = None,
         monotonic: Callable[[], float] = time.monotonic,
@@ -69,6 +71,7 @@ class ClipboardAssistant:
         self._recorder = recorder
         self._clipboard = clipboard
         self._popup = popup
+        self._audio_refiner = audio_refiner
         self._status = status_sink
         self._max_recording_s = max_recording_s
         self._monotonic = monotonic
@@ -211,19 +214,35 @@ class ClipboardAssistant:
                     message="No text selected.",
                 )
             self._emit("listening", "Listening for command")
-            command = self._transcribe_once(stop_event)
-            if not command:
-                self._emit("ready", "Ready")
-                return self._result(
-                    action_id=action_id,
-                    kind=ActionKind.REFINE_VOICE,
-                    status=ActionStatus.EMPTY_INPUT,
-                    started=started,
-                    input_chars=len(selected),
-                    message="No voice command detected.",
-                )
-            self._emit("processing", "Refining text")
-            refined = self._llm.refine_text(text=selected, command=command)
+            if self._audio_refiner is not None:
+                capture = self._recorder.record(max_duration_s=self._max_recording_s, stop_event=stop_event)
+                if not capture.pcm_bytes:
+                    self._emit("ready", "Ready")
+                    return self._result(
+                        action_id=action_id,
+                        kind=ActionKind.REFINE_VOICE,
+                        status=ActionStatus.EMPTY_INPUT,
+                        started=started,
+                        input_chars=len(selected),
+                        message="No voice command detected.",
+                    )
+                self._emit("processing", "Refining text (multimodal)")
+                refined = self._audio_refiner.refine_with_audio(text=selected, capture=capture)
+                command = "<voice-multimodal>"
+            else:
+                command = self._transcribe_once(stop_event)
+                if not command:
+                    self._emit("ready", "Ready")
+                    return self._result(
+                        action_id=action_id,
+                        kind=ActionKind.REFINE_VOICE,
+                        status=ActionStatus.EMPTY_INPUT,
+                        started=started,
+                        input_chars=len(selected),
+                        message="No voice command detected.",
+                    )
+                self._emit("processing", "Refining text")
+                refined = self._llm.refine_text(text=selected, command=command)
             self._clipboard.replace_selection(refined)
             self._emit("ready", "Text refined")
             return self._result(

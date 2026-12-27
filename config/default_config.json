@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "llm_provider": "gemini",
+  "stt_provider": "gemini",
   "gemini": {
     "base_url": "https://generativelanguage.googleapis.com",
     "model": "gemini-3.5-flash-lite",
@@ -25,7 +26,14 @@
   "speech": {
     "language_code": "en-US",
     "credentials_env": "GOOGLE_APPLICATION_CREDENTIALS",
-    "timeout_s": 20.0
+    "timeout_s": 20.0,
+    "multimodal_voice_refine": true
+  },
+  "whisper": {
+    "model_size": "base.en",
+    "device": "cpu",
+    "compute_type": "int8",
+    "language": "en"
   },
   "audio": {
     "sample_rate_hz": 16000,
