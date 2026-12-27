@@ -4,6 +4,12 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Added (`P2-05`, `P2-02`)
+- Added in-memory PCM16-to-WAV encoder (`src/clipboard_ai/providers/audio_encoding.py`, zero temp files).
+- Added `GeminiSTTProvider` and one-hop `GeminiAudioCommandRefiner` (`AudioCommandRefiner` protocol) with `x-goog-api-key` auth, XML delimiter escaping, and retry/backoff.
+- Added lazy optional `FasterWhisperSTTProvider` (`src/clipboard_ai/providers/whisper_stt.py`, `.[whisper]` extra) for 100% offline speech-to-text.
+- Switched default `stt_provider` to `"gemini"` (1-key setup); retained `"google"` and `"whisper"` options plus `--stt-provider` CLI flag and ADR-004.
+
 ### Improved (`P2-04`)
 - Registered global hotkeys with `trigger_on_release=True` and per-combo debouncing (`0.35s`) in `KeyboardHotkeyBackend` to eliminate OS key-repeat floods and modifier collisions.
 - Propagated `session_id` into hotkey worker threads via `bind_action_context(action_id, session_id=...)`, downgraded busy-lock skips to `DEBUG`, and added concise non-sensitive `INFO` start/completion logs.

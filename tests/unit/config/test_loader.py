@@ -67,34 +67,50 @@ def test_rejects_remote_http_base_url(tmp_path: Path):
 def test_validate_live_credentials_reports_missing_and_valid(tmp_path: Path):
     cfg_missing = load_config(environ={})
     issues = validate_live_credentials(cfg_missing)
-    assert len(issues) == 2
+    # Default stt_provider is "gemini", so only GEMINI_API_KEY is required.
+    assert len(issues) == 1
+    assert "GEMINI_API_KEY" in issues[0]
 
     creds_file = tmp_path / "creds.json"
     creds_file.write_text("{}", encoding="utf-8")
+    cfg_google = load_config(
+        environ={
+            "CLIPBOARD_AI_STT_PROVIDER": "google",
+        }
+    )
+    assert len(validate_live_credentials(cfg_google)) == 2
+
     cfg_ok = load_config(
         environ={
             "GEMINI_API_KEY": "real-looking-key-value",
+            "CLIPBOARD_AI_STT_PROVIDER": "google",
             "GOOGLE_APPLICATION_CREDENTIALS": str(creds_file),
         }
     )
     assert validate_live_credentials(cfg_ok) == []
 
 
-def test_ollama_provider_overrides_and_skips_gemini_key_check(tmp_path: Path):
-    creds_file = tmp_path / "creds.json"
-    creds_file.write_text("{}", encoding="utf-8")
+def test_ollama_and_whisper_require_zero_cloud_credentials():
     cfg = load_config(
         environ={
             "CLIPBOARD_AI_LLM_PROVIDER": "ollama",
+            "CLIPBOARD_AI_STT_PROVIDER": "whisper",
+            "CLIPBOARD_AI_WHISPER_MODEL": "small.en",
             "CLIPBOARD_AI_OLLAMA_BASE_URL": "http://localhost:11434",
             "CLIPBOARD_AI_OLLAMA_MODEL": "mistral",
-            "GOOGLE_APPLICATION_CREDENTIALS": str(creds_file),
         }
     )
     assert cfg.llm_provider == "ollama"
+    assert cfg.stt_provider == "whisper"
+    assert cfg.whisper.model_size == "small.en"
     assert cfg.ollama.base_url == "http://localhost:11434"
     assert cfg.ollama.model == "mistral"
     assert validate_live_credentials(cfg) == []
+
+
+def test_rejects_invalid_stt_provider():
+    with pytest.raises(ConfigError, match="stt_provider"):
+        load_config(environ={"CLIPBOARD_AI_STT_PROVIDER": "invalid"})
 
 
 def test_rejects_invalid_llm_provider():

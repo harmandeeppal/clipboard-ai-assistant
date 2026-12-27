@@ -11,11 +11,12 @@ def test_cli_demo_exits_zero(capsys):
 
 
 def test_cli_check_config_exits_zero(capsys):
-    code = main(["--check-config"])
+    code = main(["--check-config", "--stt-provider", "whisper"])
     out = capsys.readouterr().out
     assert code == 0
     assert "Config schema v1 valid." in out
     assert "Active LLM provider:" in out
+    assert "Active STT provider: whisper" in out
     assert "Ollama model:" in out
 
 

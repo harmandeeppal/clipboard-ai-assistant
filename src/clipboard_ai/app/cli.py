@@ -52,6 +52,12 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Override configured LLM provider for this run.",
     )
+    parser.add_argument(
+        "--stt-provider",
+        choices=("gemini", "google", "whisper"),
+        default=None,
+        help="Override configured STT provider for this run.",
+    )
     parser.add_argument("--mock", action="store_true", help="Use offline mock provider with --refine-text.")
     parser.add_argument("--no-tray", action="store_true", help="Disable system tray icon in live mode.")
     return parser
@@ -99,12 +105,20 @@ def _run_demo(config: AppConfig) -> int:
     return 0 if all_ok else 1
 
 
-def _run_check_config(config: AppConfig, *, provider_override: str | None = None) -> int:
+def _run_check_config(
+    config: AppConfig,
+    *,
+    provider_override: str | None = None,
+    stt_provider_override: str | None = None,
+) -> int:
     active_provider = provider_override or config.llm_provider
+    active_stt = stt_provider_override or config.stt_provider
     print(f"Config schema v{config.schema_version} valid.")
     print(f"Active LLM provider: {active_provider}")
+    print(f"Active STT provider: {active_stt}")
     print(f"Gemini model: {config.gemini.model} ({config.gemini.base_url})")
     print(f"Ollama model: {config.ollama.model} ({config.ollama.base_url})")
+    print(f"Whisper model: {config.whisper.model_size} ({config.whisper.device}/{config.whisper.compute_type})")
     print(
         f"Hotkeys: dictate={config.hotkeys.dictate}, "
         f"refine_voice={config.hotkeys.refine_voice}, "
@@ -147,7 +161,13 @@ def _run_headless_refine(
     return 1
 
 
-def _run_live_daemon(config: AppConfig, *, disable_tray: bool, provider_override: str | None = None) -> int:
+def _run_live_daemon(
+    config: AppConfig,
+    *,
+    disable_tray: bool,
+    provider_override: str | None = None,
+    stt_provider_override: str | None = None,
+) -> int:
     stop_event = threading.Event()
     assistant_holder: list[object] = []
 
@@ -182,7 +202,13 @@ def _run_live_daemon(config: AppConfig, *, disable_tray: bool, provider_override
     else:
         tray = NullTrayController()
 
-    assistant = build_live_assistant(config, status_sink=tray, require_stt=True, provider_override=provider_override)
+    assistant = build_live_assistant(
+        config,
+        status_sink=tray,
+        require_stt=True,
+        provider_override=provider_override,
+        stt_provider_override=stt_provider_override,
+    )
     assistant_holder.append(assistant)
 
     hotkeys = KeyboardHotkeyBackend()
@@ -238,7 +264,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.demo:
             return _run_demo(config)
         if args.check_config:
-            return _run_check_config(config, provider_override=args.provider)
+            return _run_check_config(config, provider_override=args.provider, stt_provider_override=args.stt_provider)
         if args.refine_text is not None:
             return _run_headless_refine(
                 config,
@@ -247,7 +273,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 use_mock=args.mock,
                 provider_override=args.provider,
             )
-        return _run_live_daemon(config, disable_tray=args.no_tray, provider_override=args.provider)
+        return _run_live_daemon(
+            config,
+            disable_tray=args.no_tray,
+            provider_override=args.provider,
+            stt_provider_override=args.stt_provider,
+        )
     except ClipboardAIError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
