@@ -50,7 +50,18 @@ How a coding agent or human contributor picks up, executes, verifies, and hands 
 - Next recommended work item:
 ```
 
-## 5. Agent Tool Setup
+## 5. Release & Promotion Gate
+
+- **Stop on `dev`:** All work merges into `dev` first. `dev` is the staging and manual UAT branch; agents must never merge `dev` → `main` or publish public releases autonomously.
+- **Full Pre-Merge Preview on `dev` (100% Parity with `main`):**
+  1. **Rendered repo & docs:** Browse `tree/dev` on GitHub to view the exact `README.md`, badges, and docs as they will appear on `main`.
+  2. **Exact commit & file diff:** Review `compare/main...dev` or open a **Draft PR** (`dev` → `main`) so every changed line, commit, and all 4 CI matrix checks are visible while GitHub blocks accidental merges.
+  3. **Live local UAT from source:** Run `git checkout dev && git pull`, then test `.\launch.bat`, `python -m clipboard_ai --settings`, hotkeys, HUD, streaming popup, and live audio/providers locally.
+  4. **Exact packaged Windows `.exe` preview:** Trigger `.github/workflows/release-windows.yml` manually on `dev` (`workflow_dispatch`, e.g. `gh workflow run release-windows.yml --ref dev`). This runs the identical PyInstaller build, smoke tests, zip, and `SHA256SUMS.txt` steps and uploads `ClipboardAIAssistant-windows-x64` as a workflow artifact without touching `main` or GitHub Releases.
+  5. **Optional Pre-release / Draft Release:** Use `--prerelease` or `--draft` on a release candidate tag (`vX.Y.Z-rc.1` targeting `dev`) if previewing the GitHub Release page before tagging `main`.
+- **Explicit Owner Sign-Off:** Only after the owner completes manual UAT on `dev` and explicitly approves promotion may `dev` → `main` be merged and a final `vX.Y.Z` public release be created.
+
+## 6. Agent Tool Setup
 
 | Tool | Reads `AGENTS.md` automatically | Setup needed |
 |---|---|---|
@@ -61,7 +72,7 @@ How a coding agent or human contributor picks up, executes, verifies, and hands 
 
 Do not add duplicate rules files (`GEMINI.md`, `.cursorrules`) in the repository.
 
-## 6. Review Checklist
+## 7. Review Checklist
 
 - Scope matches the work item; Conventional Commits are green.
 - `ruff check .` and `ruff format --check .` pass with justified ignores only.
@@ -70,6 +81,6 @@ Do not add duplicate rules files (`GEMINI.md`, `.cursorrules`) in the repository
 - Clipboard restored in `finally`; audio stream closed in `finally`.
 - Offline tests pass; live checks clearly marked `NOT RUN:`.
 
-## 7. Rollback
+## 8. Rollback
 
 Revert with a new commit on your branch. Never force-push shared branches or discard another person's uncommitted work.

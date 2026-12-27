@@ -12,6 +12,7 @@
 ## Work Items
 
 - `P0-01`: Untrack `.env`, fix `.gitignore`, add `.env.example` and `.gitattributes`, add `AGENTS.md`, standards, architecture docs, and ADRs.
+- `P0-02`: Enforce hard `dev` → `main` Release & Promotion Gate in `AGENTS.md` and `docs/standards/agent-workflow.md`, documenting `dev` staging parity and `workflow_dispatch` `.exe` test builds.
 - `P1-01`: Refactor monolithic script into `src/clipboard_ai/` bounded contexts with Tkinter voice+text popup, optional system tray, CLI, offline demo, test suite, git hooks, and CI.
 - `P1-02`: Rewrite portfolio `README.md` and record verified test results in `changelog.md`.
 - `P1-03`: Update default Gemini model to `gemini-3.5-flash-lite` after live API verification.
