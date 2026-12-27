@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import random
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import requests
@@ -217,3 +218,67 @@ class OllamaLLMProvider:
             raise ProviderError(f"Ollama API request rejected ({detail}).")
 
         raise ProviderError("Ollama API failed without a terminal response.")
+
+    def stream_refine_text(self, *, text: str, command: str) -> Iterator[str]:
+        """Stream transformed text deltas from local Ollama NDJSON ``/api/chat``.
+
+        Args:
+            text: Source text to refine.
+            command: Editing instruction.
+
+        Yields:
+            Incremental text deltas as emitted by Ollama.
+
+        Raises:
+            ValueError: If ``text`` or ``command`` is blank.
+            ProviderError: On HTTP, connection, or JSON parsing failures.
+        """
+        if not text.strip():
+            raise ValueError("text must be non-empty.")
+        if not command.strip():
+            raise ValueError("command must be non-empty.")
+
+        payload = build_ollama_payload(
+            model=self._model,
+            text=text,
+            command=command,
+            temperature=self._temperature,
+            max_output_tokens=self._max_output_tokens,
+        )
+        payload["stream"] = True
+        try:
+            response = self._http_post(self._endpoint_url(), json=payload, timeout=self._timeout_s, stream=True)
+        except requests.Timeout as exc:
+            raise ProviderTimeoutError("Ollama streaming request timed out.") from exc
+        except requests.ConnectionError as exc:
+            raise ProviderError(f"Unable to reach Ollama at '{self._base_url}'. Is 'ollama serve' running?") from exc
+        except requests.RequestException as exc:
+            raise ProviderError("Ollama streaming HTTP request failed.") from exc
+
+        try:
+            if response.status_code != 200:
+                detail = _extract_error_message(response)
+                if response.status_code == 404:
+                    raise ProviderError(
+                        f"Ollama model '{self._model}' not found ({detail}). Pull it with: ollama pull {self._model}"
+                    )
+                raise ProviderError(f"Ollama streaming request rejected ({detail}).")
+
+            for raw_line in response.iter_lines(decode_unicode=True):
+                if not raw_line:
+                    continue
+                line = raw_line.decode("utf-8", errors="replace") if isinstance(raw_line, bytes) else str(raw_line)
+                try:
+                    event = json.loads(line)
+                except ValueError as exc:
+                    raise ProviderError("Ollama stream emitted malformed JSON.") from exc
+                if not isinstance(event, dict):
+                    continue
+                message = event.get("message")
+                content = message.get("content") if isinstance(message, dict) else None
+                if isinstance(content, str) and content:
+                    yield content
+        finally:
+            close_fn = getattr(response, "close", None)
+            if callable(close_fn):
+                close_fn()

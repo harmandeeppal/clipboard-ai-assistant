@@ -51,11 +51,15 @@ class PopupSubmission:
         command: User instruction entered via text, voice, or both.
         cancelled: Whether the user cancelled the dialog.
         used_voice: Whether voice transcription contributed to the command.
+        preview_output: Optional pre-streamed result already reviewed by the user.
+        copy_only: When ``True``, copy output to clipboard without replacing selection.
     """
 
     command: str
     cancelled: bool
     used_voice: bool = False
+    preview_output: str | None = None
+    copy_only: bool = False
 
 
 @dataclass(frozen=True)

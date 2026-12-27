@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "clipboard-ai-assistant"
-version = "1.0.0"
+version = "2.0.0"
 description = "Voice- and hotkey-driven desktop clipboard AI assistant with modular providers and offline-testable workflows."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -18,8 +18,13 @@ voice = [
     "google-cloud-speech>=2.26.0",
     "PyAudio>=0.2.14",
 ]
+whisper = [
+    "faster-whisper>=1.1.0",
+]
 desktop = [
+    "customtkinter>=5.2.2",
     "keyboard>=0.13.5",
+    "keyring>=25.0.0",
     "pyperclip>=1.9.0",
     "pystray>=0.19.5",
     "Pillow>=10.4.0",
@@ -55,7 +60,19 @@ warn_unreachable = true
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["keyboard", "pyperclip", "pystray", "PIL", "PIL.*", "pyaudio", "google.*"]
+module = [
+    "keyboard",
+    "keyring",
+    "keyring.*",
+    "pyperclip",
+    "pystray",
+    "PIL",
+    "PIL.*",
+    "pyaudio",
+    "google.*",
+    "faster_whisper",
+    "customtkinter",
+]
 ignore_missing_imports = true
 
 [tool.ruff]

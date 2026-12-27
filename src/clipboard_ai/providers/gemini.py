@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import random
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import requests
@@ -52,7 +53,7 @@ def build_gemini_payload(
     }
 
 
-def _extract_response_text(payload: object) -> str:
+def _extract_response_text(payload: object, *, strip: bool = True) -> str:
     if not isinstance(payload, dict):
         raise ProviderError("Gemini API returned a non-object JSON payload.")
     candidates = payload.get("candidates")
@@ -64,9 +65,12 @@ def _extract_response_text(payload: object) -> str:
     if not isinstance(parts, list) or not parts:
         raise ProviderError("Gemini API response candidate did not contain text parts.")
     text = parts[0].get("text") if isinstance(parts[0], dict) else None
-    if not isinstance(text, str) or not text.strip():
+    if not isinstance(text, str):
         raise ProviderError("Gemini API returned empty text output.")
-    return text.strip()
+    result = text.strip() if strip else text
+    if not result:
+        raise ProviderError("Gemini API returned empty text output.")
+    return result
 
 
 def _extract_error_message(response: object) -> str:
@@ -236,3 +240,73 @@ class GeminiLLMProvider:
             raise ProviderError(f"Gemini API request rejected ({detail}).")
 
         raise ProviderError("Gemini API failed without a terminal response.")
+
+    def stream_refine_text(self, *, text: str, command: str) -> Iterator[str]:
+        """Stream transformed text deltas using Gemini SSE (``alt=sse``).
+
+        Args:
+            text: Source text to refine.
+            command: Editing instruction.
+
+        Yields:
+            Non-empty text delta strings as emitted by the SSE stream.
+
+        Raises:
+            ValueError: If ``text`` or ``command`` is blank.
+            ProviderError: On HTTP, network, or stream parsing failures.
+        """
+        if not text.strip():
+            raise ValueError("text must be non-empty.")
+        if not command.strip():
+            raise ValueError("command must be non-empty.")
+
+        payload = build_gemini_payload(
+            text=text,
+            command=command,
+            temperature=self._temperature,
+            top_k=self._top_k,
+            top_p=self._top_p,
+            max_output_tokens=self._max_output_tokens,
+        )
+        headers = {
+            "Content-Type": "application/json",
+            "x-goog-api-key": self._api_key,
+        }
+        url = f"{self._base_url}/v1beta/models/{self._model}:streamGenerateContent?alt=sse"
+        try:
+            response = self._http_post(url, headers=headers, json=payload, timeout=self._timeout_s, stream=True)
+        except requests.Timeout as exc:
+            raise ProviderTimeoutError("Gemini streaming request timed out.") from exc
+        except requests.RequestException as exc:
+            raise ProviderError("Gemini streaming request failed.") from exc
+
+        try:
+            if response.status_code != 200:
+                detail = _extract_error_message(response)
+                if response.status_code == 429:
+                    raise ProviderRateLimitError(f"Gemini API rate limit exceeded ({detail}).")
+                raise ProviderError(f"Gemini streaming request rejected ({detail}).")
+
+            for raw_line in response.iter_lines(decode_unicode=True):
+                if not raw_line:
+                    continue
+                line = raw_line.decode("utf-8", errors="replace") if isinstance(raw_line, bytes) else str(raw_line)
+                if not line.startswith("data:"):
+                    continue
+                data_str = line[5:].strip()
+                if not data_str or data_str == "[DONE]":
+                    continue
+                try:
+                    event = json.loads(data_str)
+                except ValueError as exc:
+                    raise ProviderError("Gemini stream emitted malformed JSON.") from exc
+                try:
+                    delta = _extract_response_text(event, strip=False)
+                except ProviderError:
+                    continue
+                if delta:
+                    yield delta
+        finally:
+            close_fn = getattr(response, "close", None)
+            if callable(close_fn):
+                close_fn()

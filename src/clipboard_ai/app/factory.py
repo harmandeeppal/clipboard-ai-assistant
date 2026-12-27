@@ -9,6 +9,7 @@ from clipboard_ai.domain.errors import ConfigError
 from clipboard_ai.platform.audio import PyAudioRecorder
 from clipboard_ai.platform.clipboard import SystemClipboardBackend
 from clipboard_ai.providers.gemini import GeminiLLMProvider
+from clipboard_ai.providers.gemini_stt import GeminiAudioCommandRefiner, GeminiSTTProvider
 from clipboard_ai.providers.google_stt import GoogleCloudSTTProvider
 from clipboard_ai.providers.mocks import (
     InMemoryStatusSink,
@@ -19,14 +20,15 @@ from clipboard_ai.providers.mocks import (
     MockSTTProvider,
 )
 from clipboard_ai.providers.ollama import OllamaLLMProvider
-from clipboard_ai.ui.popup import TkinterCommandPopup
+from clipboard_ai.providers.whisper_stt import FasterWhisperSTTProvider
+from clipboard_ai.ui.modern_popup import ModernCommandPopup
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from clipboard_ai.config.models import AppConfig
     from clipboard_ai.domain.models import PopupSubmission
-    from clipboard_ai.domain.protocols import LLMProvider, StatusSink
+    from clipboard_ai.domain.protocols import AudioCommandRefiner, LLMProvider, SpeechToTextProvider, StatusSink
 
 
 def make_stop_key_checker(combo: str) -> Callable[[], bool]:
@@ -71,9 +73,13 @@ def build_offline_assistant(
     return assistant, clipboard, sink
 
 
+def _has_gemini_key(config: AppConfig) -> bool:
+    return bool(config.gemini.api_key and config.gemini.api_key != "your-gemini-api-key-here")
+
+
 def _build_llm_provider(config: AppConfig, provider_name: str) -> LLMProvider:
     if provider_name == "gemini":
-        if not config.gemini.api_key or config.gemini.api_key == "your-gemini-api-key-here":
+        if not _has_gemini_key(config) or config.gemini.api_key is None:
             raise ConfigError(f"Set environment variable '{config.gemini.api_key_env}' before running with Gemini.")
         return GeminiLLMProvider(
             base_url=config.gemini.base_url,
@@ -100,30 +106,85 @@ def _build_llm_provider(config: AppConfig, provider_name: str) -> LLMProvider:
     raise ConfigError(f"Unsupported LLM provider '{provider_name}' (expected 'gemini' or 'ollama').")
 
 
+def _build_stt_provider(config: AppConfig, stt_name: str, *, require_stt: bool) -> SpeechToTextProvider:
+    if stt_name == "gemini":
+        if require_stt and (not _has_gemini_key(config) or config.gemini.api_key is None):
+            raise ConfigError(f"Set environment variable '{config.gemini.api_key_env}' for Gemini audio STT.")
+        api_key = config.gemini.api_key or "unused-headless-placeholder"
+        return GeminiSTTProvider(
+            base_url=config.gemini.base_url,
+            model=config.gemini.model,
+            api_key=api_key,
+            timeout_s=config.gemini.timeout_s,
+            max_retries=config.gemini.max_retries,
+            retry_base_delay_s=config.gemini.retry_base_delay_s,
+        )
+    if stt_name == "google":
+        if require_stt and (config.speech.credentials_path is None or not config.speech.credentials_path.is_file()):
+            raise ConfigError(
+                f"Set '{config.speech.credentials_env}' to a valid Google Cloud credentials file for Google STT."
+            )
+        return GoogleCloudSTTProvider(
+            credentials_path=config.speech.credentials_path,
+            language_code=config.speech.language_code,
+            timeout_s=config.speech.timeout_s,
+        )
+    if stt_name == "whisper":
+        return FasterWhisperSTTProvider(
+            model_size=config.whisper.model_size,
+            device=config.whisper.device,
+            compute_type=config.whisper.compute_type,
+            language=config.whisper.language,
+        )
+    raise ConfigError(f"Unsupported STT provider '{stt_name}' (expected 'gemini', 'google', or 'whisper').")
+
+
+def _build_audio_refiner(
+    config: AppConfig,
+    *,
+    llm_name: str,
+    stt_name: str,
+) -> AudioCommandRefiner | None:
+    if (
+        llm_name == "gemini"
+        and stt_name == "gemini"
+        and config.speech.multimodal_voice_refine
+        and _has_gemini_key(config)
+        and config.gemini.api_key is not None
+    ):
+        return GeminiAudioCommandRefiner(
+            base_url=config.gemini.base_url,
+            model=config.gemini.model,
+            api_key=config.gemini.api_key,
+            temperature=config.gemini.temperature,
+            max_output_tokens=config.gemini.max_output_tokens,
+            timeout_s=config.gemini.timeout_s,
+            max_retries=config.gemini.max_retries,
+            retry_base_delay_s=config.gemini.retry_base_delay_s,
+        )
+    return None
+
+
 def build_live_assistant(
     config: AppConfig,
     *,
     status_sink: StatusSink,
     require_stt: bool = True,
     provider_override: str | None = None,
+    stt_provider_override: str | None = None,
 ) -> ClipboardAssistant:
-    """Create a live assistant wired to Gemini or Ollama, Google Cloud STT, OS adapters, and Tkinter popup.
+    """Create a live assistant wired to configured LLM, STT, multimodal refiner, and OS adapters.
 
     Raises:
-        ConfigError: If the provider is unsupported or required live credentials are missing.
+        ConfigError: If a provider is unsupported or required live credentials are missing.
     """
-    active_provider = (provider_override or config.llm_provider).strip().lower()
-    if require_stt and (config.speech.credentials_path is None or not config.speech.credentials_path.is_file()):
-        raise ConfigError(
-            f"Set '{config.speech.credentials_env}' to a valid Google Cloud credentials file for voice mode."
-        )
+    active_llm = (provider_override or config.llm_provider).strip().lower()
+    active_stt = (stt_provider_override or config.stt_provider).strip().lower()
 
-    llm = _build_llm_provider(config, active_provider)
-    stt = GoogleCloudSTTProvider(
-        credentials_path=config.speech.credentials_path,
-        language_code=config.speech.language_code,
-        timeout_s=config.speech.timeout_s,
-    )
+    llm = _build_llm_provider(config, active_llm)
+    stt = _build_stt_provider(config, active_stt, require_stt=require_stt)
+    audio_refiner = _build_audio_refiner(config, llm_name=active_llm, stt_name=active_stt)
+
     recorder = PyAudioRecorder(
         sample_rate_hz=config.audio.sample_rate_hz,
         channels=config.audio.channels,
@@ -140,11 +201,13 @@ def build_live_assistant(
         paste_delay_ms=config.clipboard.paste_delay_ms,
         max_text_chars=config.clipboard.max_text_chars,
     )
-    popup = TkinterCommandPopup(
+    badge = f"{active_llm.title()} / {active_stt.title()}"
+    popup = ModernCommandPopup(
         title=config.ui.popup_title,
-        width_px=config.ui.popup_width_px,
-        height_px=config.ui.popup_height_px,
+        width_px=max(config.ui.popup_width_px, 620),
+        height_px=max(config.ui.popup_height_px, 440),
         auto_listen=config.ui.popup_auto_listen,
+        provider_badge=badge,
     )
     return ClipboardAssistant(
         llm=llm,
@@ -152,6 +215,7 @@ def build_live_assistant(
         recorder=recorder,
         clipboard=clipboard,
         popup=popup,
+        audio_refiner=audio_refiner,
         status_sink=status_sink,
         max_recording_s=config.audio.max_duration_s,
     )

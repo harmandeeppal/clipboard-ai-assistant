@@ -110,3 +110,69 @@ def test_pause_toggle_and_busy_lock():
     assert busy_assistant.dictate().status is ActionStatus.BUSY
     release.set()
     worker.join(timeout=2.0)
+
+
+def test_voice_refine_uses_one_hop_multimodal_refiner_when_configured():
+    clipboard = MockClipboardBackend(selected_text="hey team pls send update!")
+    sink = InMemoryStatusSink()
+    calls: list[tuple[str, int]] = []
+
+    class _FakeAudioRefiner:
+        def refine_with_audio(self, *, text: str, capture: AudioCapture) -> str:
+            calls.append((text, len(capture.pcm_bytes)))
+            return "Dear team, please send the update."
+
+    class _ShouldNotRunSTT:
+        def transcribe(self, capture: AudioCapture) -> str:
+            _ = capture
+            raise AssertionError("2-hop STT should not run when multimodal refiner is configured")
+
+    assistant = ClipboardAssistant(
+        llm=MockLLMProvider(),
+        stt=_ShouldNotRunSTT(),
+        recorder=MockAudioRecorder(),
+        clipboard=clipboard,
+        audio_refiner=_FakeAudioRefiner(),
+        status_sink=sink,
+        session_id="mm-session",
+        monotonic=lambda: 1.0,
+    )
+    res = assistant.refine_selection_by_voice()
+    assert res.status is ActionStatus.SUCCEEDED
+    assert res.command == "<voice-multimodal>"
+    assert res.output_text == "Dear team, please send the update."
+    assert clipboard.replaced_texts == ["Dear team, please send the update."]
+    assert len(calls) == 1
+
+
+def test_popup_reuses_preview_supports_copy_only_and_undo():
+    assistant, clipboard, _ = _make_assistant(
+        selected_text="original text",
+        popup_submission=PopupSubmission(
+            command="polish",
+            cancelled=False,
+            preview_output="pre-streamed output",
+        ),
+    )
+    res = assistant.refine_selection_with_popup()
+    assert res.status is ActionStatus.SUCCEEDED
+    assert res.output_text == "pre-streamed output"
+    assert clipboard.replaced_texts == ["pre-streamed output"]
+
+    undo_res = assistant.undo_last_refinement()
+    assert undo_res.status is ActionStatus.SUCCEEDED
+    assert clipboard.replaced_texts[-1] == "original text"
+
+    copy_asst, copy_clip, _ = _make_assistant(
+        selected_text="keep selection",
+        popup_submission=PopupSubmission(
+            command="polish",
+            cancelled=False,
+            preview_output="copied only",
+            copy_only=True,
+        ),
+    )
+    copy_res = copy_asst.refine_selection_with_popup()
+    assert copy_res.status is ActionStatus.SUCCEEDED
+    assert copy_clip.inserted_texts == ["copied only"]
+    assert copy_clip.replaced_texts == []

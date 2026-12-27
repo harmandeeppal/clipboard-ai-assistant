@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
@@ -29,6 +29,13 @@ class LLMProvider(Protocol):
         """
 
 
+class StreamingLLMProvider(Protocol):
+    """Optional streaming text refinement capability."""
+
+    def stream_refine_text(self, *, text: str, command: str) -> Iterator[str]:
+        """Yield incremental text deltas transforming ``text`` according to ``command``."""
+
+
 class SpeechToTextProvider(Protocol):
     """Speech-to-text transcription provider contract."""
 
@@ -43,6 +50,24 @@ class SpeechToTextProvider(Protocol):
 
         Raises:
             ProviderError: When transcription fails.
+        """
+
+
+class AudioCommandRefiner(Protocol):
+    """One-hop multimodal refiner applying a spoken audio command directly to text."""
+
+    def refine_with_audio(self, *, text: str, capture: AudioCapture) -> str:
+        """Transform ``text`` according to the spoken command inside ``capture``.
+
+        Args:
+            text: Untrusted source text to transform.
+            capture: Recorded linear PCM16 audio containing the spoken instruction.
+
+        Returns:
+            Refined text returned by the provider.
+
+        Raises:
+            ProviderError: When the multimodal request fails or returns invalid output.
         """
 
 
@@ -113,6 +138,7 @@ class CommandPopup(Protocol):
         *,
         selected_text: str,
         transcribe_once: Callable[[threading.Event], str | None] | None = None,
+        stream_preview: Callable[[str], Iterator[str]] | None = None,
     ) -> PopupSubmission:
         """Prompt the user for a typed or spoken command.
 
@@ -120,6 +146,7 @@ class CommandPopup(Protocol):
             selected_text: Selected source text for preview only.
             transcribe_once: Optional callable that records/transcribes until its
                 ``threading.Event`` is set.
+            stream_preview: Optional callable streaming refined output deltas for preview.
 
         Returns:
             Submitted command or cancellation outcome.

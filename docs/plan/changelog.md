@@ -4,6 +4,28 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Added (`P3-01`, `v2.0.0`)
+- Added PyInstaller frozen bundle path resolution in `default_config_path()` (`sys._MEIPASS`) with unit test.
+- Added `tools/packaging/clipboard_ai.spec` and `.github/workflows/release-windows.yml` to build, smoke-test, zip, checksum (`SHA256SUMS.txt`), and attach Windows x64 executables on `v*` tag releases.
+- Bumped package version to `2.0.0` and updated `README.md` and `roadmap.md`.
+
+### Added (`P2-07`)
+- Added `SecretStore` protocol (`src/clipboard_ai/config/secrets.py`) with lazy `KeyringSecretStore` (Windows Credential Manager / OS Keychain), `EnvSecretStore`, `ChainedSecretStore`, and `InMemorySecretStore`.
+- Added per-user atomic JSON overrides (`src/clipboard_ai/config/user_settings.py`) in `%APPDATA%/ClipboardAIAssistant/settings.json` (or `$XDG_CONFIG_HOME`) with forbidden-secret-key rejection.
+- Added `SettingsFormController` and CustomTkinter `SettingsDialog` (`src/clipboard_ai/ui/settings_dialog.py`) wired into the System Tray **Settings...** menu item and `--settings` CLI flag, plus ADR-005.
+
+### Added (`P2-06`)
+- Added streaming refinement (`StreamingLLMProvider.stream_refine_text`) via Gemini SSE (`alt=sse`), Ollama NDJSON, and deterministic `MockLLMProvider`.
+- Added 1-click prompt presets (`src/clipboard_ai/ui/presets.py`), ephemeral in-memory `RefinementHistory` + `undo_last_refinement()` (`src/clipboard_ai/ui/history.py`), and pure `CommandBarState` (`src/clipboard_ai/ui/command_bar_state.py`).
+- Added `ModernCommandPopup` (CustomTkinter rounded dark floating command bar with live Before -> After streaming preview, Accept/Copy/Retry/Cancel, and Tkinter fallback).
+- Added `FloatingStatusHUD` borderless status pill + `CompositeStatusSink` and `--no-hud` CLI flag, plus **Undo Last Refinement** tray menu item.
+
+### Added (`P2-05`, `P2-02`)
+- Added in-memory PCM16-to-WAV encoder (`src/clipboard_ai/providers/audio_encoding.py`, zero temp files).
+- Added `GeminiSTTProvider` and one-hop `GeminiAudioCommandRefiner` (`AudioCommandRefiner` protocol) with `x-goog-api-key` auth, XML delimiter escaping, and retry/backoff.
+- Added lazy optional `FasterWhisperSTTProvider` (`src/clipboard_ai/providers/whisper_stt.py`, `.[whisper]` extra) for 100% offline speech-to-text.
+- Switched default `stt_provider` to `"gemini"` (1-key setup); retained `"google"` and `"whisper"` options plus `--stt-provider` CLI flag and ADR-004.
+
 ### Improved (`P2-04`)
 - Registered global hotkeys with `trigger_on_release=True` and per-combo debouncing (`0.35s`) in `KeyboardHotkeyBackend` to eliminate OS key-repeat floods and modifier collisions.
 - Propagated `session_id` into hotkey worker threads via `bind_action_context(action_id, session_id=...)`, downgraded busy-lock skips to `DEBUG`, and added concise non-sensitive `INFO` start/completion logs.

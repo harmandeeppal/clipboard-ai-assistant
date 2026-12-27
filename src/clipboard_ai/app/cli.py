@@ -13,10 +13,13 @@ from typing import TYPE_CHECKING
 from clipboard_ai.app.factory import build_live_assistant, build_offline_assistant
 from clipboard_ai.app.logging_setup import configure_logging
 from clipboard_ai.config.loader import load_config, validate_live_credentials
+from clipboard_ai.config.secrets import KeyringSecretStore
 from clipboard_ai.domain.errors import ClipboardAIError
 from clipboard_ai.domain.models import ActionStatus, PopupSubmission
 from clipboard_ai.platform.hotkeys import KeyboardHotkeyBackend
 from clipboard_ai.providers.mocks import InMemoryStatusSink
+from clipboard_ai.ui.hud import CompositeStatusSink, FloatingStatusHUD, NullStatusHUD
+from clipboard_ai.ui.settings_dialog import open_settings_dialog
 from clipboard_ai.ui.tray import NullTrayController, SystemTrayController
 
 if TYPE_CHECKING:
@@ -52,8 +55,16 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Override configured LLM provider for this run.",
     )
+    parser.add_argument(
+        "--stt-provider",
+        choices=("gemini", "google", "whisper"),
+        default=None,
+        help="Override configured STT provider for this run.",
+    )
     parser.add_argument("--mock", action="store_true", help="Use offline mock provider with --refine-text.")
     parser.add_argument("--no-tray", action="store_true", help="Disable system tray icon in live mode.")
+    parser.add_argument("--no-hud", action="store_true", help="Disable floating status pill HUD in live mode.")
+    parser.add_argument("--settings", action="store_true", help="Open the in-app Settings dialog and exit.")
     return parser
 
 
@@ -99,12 +110,20 @@ def _run_demo(config: AppConfig) -> int:
     return 0 if all_ok else 1
 
 
-def _run_check_config(config: AppConfig, *, provider_override: str | None = None) -> int:
+def _run_check_config(
+    config: AppConfig,
+    *,
+    provider_override: str | None = None,
+    stt_provider_override: str | None = None,
+) -> int:
     active_provider = provider_override or config.llm_provider
+    active_stt = stt_provider_override or config.stt_provider
     print(f"Config schema v{config.schema_version} valid.")
     print(f"Active LLM provider: {active_provider}")
+    print(f"Active STT provider: {active_stt}")
     print(f"Gemini model: {config.gemini.model} ({config.gemini.base_url})")
     print(f"Ollama model: {config.ollama.model} ({config.ollama.base_url})")
+    print(f"Whisper model: {config.whisper.model_size} ({config.whisper.device}/{config.whisper.compute_type})")
     print(
         f"Hotkeys: dictate={config.hotkeys.dictate}, "
         f"refine_voice={config.hotkeys.refine_voice}, "
@@ -147,7 +166,14 @@ def _run_headless_refine(
     return 1
 
 
-def _run_live_daemon(config: AppConfig, *, disable_tray: bool, provider_override: str | None = None) -> int:
+def _run_live_daemon(
+    config: AppConfig,
+    *,
+    disable_tray: bool,
+    disable_hud: bool = False,
+    provider_override: str | None = None,
+    stt_provider_override: str | None = None,
+) -> int:
     stop_event = threading.Event()
     assistant_holder: list[object] = []
 
@@ -171,18 +197,50 @@ def _run_live_daemon(config: AppConfig, *, disable_tray: bool, provider_override
                 name="hotkey-popup-worker",
             ).start()
 
+    def undo_last() -> None:
+        from clipboard_ai.app.assistant import ClipboardAssistant
+
+        if assistant_holder and isinstance(assistant_holder[0], ClipboardAssistant):
+            threading.Thread(
+                target=assistant_holder[0].undo_last_refinement,
+                daemon=True,
+                name="tray-undo-worker",
+            ).start()
+
+    def open_settings() -> None:
+        def _show() -> None:
+            try:
+                saved = open_settings_dialog(config=config, secret_store=KeyringSecretStore())
+                if saved:
+                    logger.info("Settings updated; restart the assistant to apply new hotkeys or providers.")
+            except ClipboardAIError as exc:
+                logger.warning("Unable to open Settings dialog: %s", exc)
+
+        threading.Thread(target=_show, daemon=True, name="tray-settings-worker").start()
+
     tray: SystemTrayController | NullTrayController
     if config.ui.tray_enabled and not disable_tray:
         tray = SystemTrayController(
             title=config.ui.popup_title,
             on_toggle_pause=toggle_pause,
             on_open_popup=open_popup,
+            on_undo=undo_last,
+            on_open_settings=open_settings,
             on_quit=request_shutdown,
         )
     else:
         tray = NullTrayController()
 
-    assistant = build_live_assistant(config, status_sink=tray, require_stt=True, provider_override=provider_override)
+    hud: FloatingStatusHUD | NullStatusHUD = NullStatusHUD() if disable_hud else FloatingStatusHUD()
+    status_sink = CompositeStatusSink((tray, hud))
+
+    assistant = build_live_assistant(
+        config,
+        status_sink=status_sink,
+        require_stt=True,
+        provider_override=provider_override,
+        stt_provider_override=stt_provider_override,
+    )
     assistant_holder.append(assistant)
 
     hotkeys = KeyboardHotkeyBackend()
@@ -206,6 +264,7 @@ def _run_live_daemon(config: AppConfig, *, disable_tray: bool, provider_override
 
     if isinstance(tray, SystemTrayController):
         tray.start()
+    hud.start()
 
     print("Clipboard AI Assistant running.")
     print(f"  Dictate:       {config.hotkeys.dictate}")
@@ -217,6 +276,7 @@ def _run_live_daemon(config: AppConfig, *, disable_tray: bool, provider_override
         hotkeys.wait(stop_event)
     finally:
         hotkeys.unregister_all()
+        hud.stop()
         tray.stop()
     return 0
 
@@ -237,8 +297,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if args.demo:
             return _run_demo(config)
+        if args.settings:
+            open_settings_dialog(config=config, secret_store=KeyringSecretStore(), config_path=args.config)
+            return 0
         if args.check_config:
-            return _run_check_config(config, provider_override=args.provider)
+            return _run_check_config(config, provider_override=args.provider, stt_provider_override=args.stt_provider)
         if args.refine_text is not None:
             return _run_headless_refine(
                 config,
@@ -247,7 +310,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 use_mock=args.mock,
                 provider_override=args.provider,
             )
-        return _run_live_daemon(config, disable_tray=args.no_tray, provider_override=args.provider)
+        return _run_live_daemon(
+            config,
+            disable_tray=args.no_tray,
+            disable_hud=args.no_hud,
+            provider_override=args.provider,
+            stt_provider_override=args.stt_provider,
+        )
     except ClipboardAIError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
