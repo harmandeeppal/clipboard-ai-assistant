@@ -31,7 +31,12 @@ def test_system_tray_lifecycle_and_callbacks():
     )
     fake_image = SimpleNamespace(new=lambda mode, size, color: (mode, size, color))
     fake_draw = SimpleNamespace(
-        Draw=lambda _img: SimpleNamespace(ellipse=lambda *_a, **_k: None, rectangle=lambda *_a, **_k: None)
+        Draw=lambda _img: SimpleNamespace(
+            ellipse=lambda *_a, **_k: None,
+            rectangle=lambda *_a, **_k: None,
+            rounded_rectangle=lambda *_a, **_k: None,
+            polygon=lambda *_a, **_k: None,
+        )
     )
 
     def toggle_pause() -> bool:

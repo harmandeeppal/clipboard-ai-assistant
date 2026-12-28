@@ -85,8 +85,19 @@ class SystemTrayController:
         _, pil_image, pil_draw = self._load_modules()
         image = pil_image.new("RGBA", (64, 64), (0, 0, 0, 0))
         draw = pil_draw.Draw(image)
-        draw.ellipse((6, 6, 58, 58), fill=color)
-        draw.rectangle((24, 20, 40, 44), fill="#ffffff")
+        draw.rounded_rectangle((4, 4, 60, 60), radius=15, fill="#181c28", outline="#525a6e", width=2)
+        spark = [
+            (32, 13),
+            (37, 27),
+            (51, 32),
+            (37, 37),
+            (32, 51),
+            (27, 37),
+            (13, 32),
+            (27, 27),
+        ]
+        draw.polygon(spark, fill="#f7f8fc")
+        draw.ellipse((43, 43, 60, 60), fill=color, outline="#181c28", width=2)
         return image
 
     def _handle_toggle_pause(self, _icon: object = None, _item: object = None) -> None:

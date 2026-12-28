@@ -91,6 +91,8 @@
       align-items: center;
       gap: 9px;
       min-width: 0;
+      flex: 1;
+      height: 100%;
     }
 
     .brand-icon {
@@ -662,8 +664,8 @@
 </head>
 <body>
   <div class="shell" id="shell">
-    <div class="topbar pywebview-drag-region">
-      <div class="brand">
+    <div class="topbar">
+      <div class="brand pywebview-drag-region">
         <div class="brand-icon" aria-hidden="true">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
@@ -673,9 +675,9 @@
         <span class="sep-dot"></span>
         <span class="selection-meta" id="selection-meta">0 chars selected</span>
       </div>
-      <div class="topbar-right no-drag">
-        <span class="provider-pill" id="provider-pill">Gemini · 1-Hop</span>
-        <button class="icon-close" id="btn-close" title="Close (Esc)" aria-label="Close">
+      <div class="topbar-right">
+        <span class="provider-pill" id="provider-pill">Gemini</span>
+        <button class="icon-close" type="button" id="btn-close" title="Close (Esc)" aria-label="Close">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>

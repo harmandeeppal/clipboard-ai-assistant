@@ -33,6 +33,7 @@ class SettingsFormValues:
     hotkey_refine_voice: str
     hotkey_refine_popup: str
     silence_timeout_s: str
+    max_duration_s: str | None = None
     new_gemini_api_key: str = ""
     clear_gemini_api_key: bool = False
 
@@ -69,6 +70,13 @@ class SettingsFormController:
         except ValueError as exc:
             raise ConfigError("Silence timeout must be a valid number.") from exc
 
+        audio_overrides: dict[str, Any] = {"silence_timeout_s": silence_timeout}
+        if values.max_duration_s is not None and values.max_duration_s.strip():
+            try:
+                audio_overrides["max_duration_s"] = float(values.max_duration_s.strip())
+            except ValueError as exc:
+                raise ConfigError("Max recording duration must be a valid number.") from exc
+
         overrides: dict[str, Any] = {
             "llm_provider": values.llm_provider.strip().lower(),
             "stt_provider": values.stt_provider.strip().lower(),
@@ -83,7 +91,7 @@ class SettingsFormController:
                 "refine_voice": values.hotkey_refine_voice.strip().lower(),
                 "refine_popup": values.hotkey_refine_popup.strip().lower(),
             },
-            "audio": {"silence_timeout_s": silence_timeout},
+            "audio": audio_overrides,
         }
 
         existing = load_user_overrides(self._settings_path)

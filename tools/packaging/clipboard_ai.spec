@@ -50,6 +50,7 @@ exe = EXE(
     strip=False,
     upx=False,
     console=True,
+    icon=str(repo_root / "src" / "clipboard_ai" / "ui" / "web" / "app_icon.ico"),
 )
 
 coll = COLLECT(

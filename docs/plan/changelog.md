@@ -4,6 +4,13 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Improved (`P2-10`)
+- Redesigned Settings Studio as a clean top-to-bottom conditional form with plain labels (`Gemini` / `Ollama`, `Gemini` / `Google Cloud` / `Whisper`) so selecting a provider shows only its relevant fields.
+- Added `src/clipboard_ai/providers/model_catalog.py` fetching all available `generateContent` Gemini models live via `GET /v1beta/models` (`x-goog-api-key` header), local Ollama `/api/tags` detection, and honest readiness badges for `Gemini`, `Google Cloud`, `Whisper`, and `PyAudio`.
+- Fixed dead Close (`×`) button by moving window controls outside `.pywebview-drag-region` in both `settings.html` and `command_bar.html`, added Minimize (`—`) button, scheduled `destroy()`/`hide()` via `threading.Timer` to avoid JS-bridge races, set `on_top=False` on Settings Studio so background apps come cleanly to front, and added `wait_for_window_hwnd()` so DWM Acrylic and window icon always apply reliably.
+- Added cohesive multi-resolution `src/clipboard_ai/ui/web/app_icon.ico` wired into WebView2, Win32 `WM_SETICON`, System Tray, and PyInstaller `clipboard_ai.spec`.
+- Added `max_duration_s` slider and `PyAudio` readiness/privacy card to the **Voice & Audio** tab.
+
 ### Improved (`P2-09`)
 - Upgraded WebView2 desktop UI to **Apple Liquid Glass** with real Windows 11 DWM Acrylic translucency (`DWMWA_SYSTEMBACKDROP_TYPE = 3`, `transparent=True` WebView2), luminous specular rim highlights, fully rounded capsule geometry (`22px` shells, `999px` pills), a gliding spring-physics segmented control (`Preview` / `Diff` / `Original`), and subtle Apple-Intelligence-style iridescent rim aura when listening or streaming.
 - Added 1-click **Gemini model selector chips** in Settings Studio (`gemini-3.5-flash-lite`, `gemini-4-hydrogen`, `gemini-4-argon`) while keeping verified `gemini-3.5-flash-lite` as the default.
