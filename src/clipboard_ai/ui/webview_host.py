@@ -396,6 +396,7 @@ class WebViewDesktopHost:
                 self._hide(main_win)
             self._ready.set()
             if not start_hidden:
+                self._show(main_win)
                 bridge = self._main_proxy.current()
                 if bridge is not None:
                     self.push_main_state(bridge.get_initial_state())
