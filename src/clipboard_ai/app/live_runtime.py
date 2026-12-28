@@ -11,7 +11,7 @@ from clipboard_ai.app.logging_setup import configure_logging
 from clipboard_ai.config.loader import load_config
 from clipboard_ai.domain.errors import ClipboardAIError
 from clipboard_ai.domain.models import ActionStatus
-from clipboard_ai.platform.hotkeys import KeyboardHotkeyBackend
+from clipboard_ai.platform.hotkeys import create_hotkey_backend
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -66,7 +66,7 @@ class LiveAppController:
         self._popup_factory = popup_factory
         self._on_needs_setup = on_needs_setup
         self._on_badge_changed = on_badge_changed
-        self._hotkeys: HotkeyRegistrar = hotkey_backend or KeyboardHotkeyBackend()
+        self._hotkeys: HotkeyRegistrar = hotkey_backend or create_hotkey_backend()
         self._config_loader = config_loader
         self._assistant_builder = assistant_builder
         self._assistant: ClipboardAssistant | None = None
@@ -117,13 +117,21 @@ class LiveAppController:
 
     def _register_hotkeys_locked(self, cfg: AppConfig) -> None:
         self._hotkeys.unregister_all()
-        try:
-            self._hotkeys.register(cfg.hotkeys.dictate, self.trigger_dictate)
-            self._hotkeys.register(cfg.hotkeys.refine_voice, self.trigger_voice_refine)
-            self._hotkeys.register(cfg.hotkeys.refine_popup, self.trigger_command_bar)
-        except ClipboardAIError as exc:
-            logger.warning("Global hotkey registration failed: %s", exc)
-            self._setup_error = str(exc)
+        bindings = (
+            (cfg.hotkeys.dictate, self.trigger_dictate),
+            (cfg.hotkeys.refine_voice, self.trigger_voice_refine),
+            (cfg.hotkeys.refine_popup, self.trigger_command_bar),
+        )
+        errors: list[str] = []
+        for combo, handler in bindings:
+            try:
+                self._hotkeys.register(combo, handler)
+            except ClipboardAIError as exc:
+                logger.warning("Global hotkey registration failed for '%s': %s", combo, exc)
+                errors.append(str(exc))
+        if errors:
+            combined = " ".join(errors)
+            self._setup_error = f"{self._setup_error} {combined}".strip() if self._setup_error else combined
 
     def _sync_logging_secrets(self, cfg: AppConfig) -> None:
         secrets = (cfg.gemini.api_key,) if cfg.gemini.api_key else ()
@@ -244,6 +252,9 @@ class LiveAppController:
         return {"ok": False, "error": result.message or "Refinement failed."}
 
     def shutdown(self) -> None:
-        """Unregister all active global hotkeys."""
+        """Unregister all active global hotkeys and release backend resources."""
         with self._lock:
             self._hotkeys.unregister_all()
+            close_fn = getattr(self._hotkeys, "close", None)
+            if callable(close_fn):
+                close_fn()

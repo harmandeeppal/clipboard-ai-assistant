@@ -72,6 +72,21 @@ class SystemClipboardBackend:
     def _resolve_hotkey_fn(self) -> Callable[[str], None]:
         if self._send_hotkey is not None:
             return self._send_hotkey
+        from clipboard_ai.ui.win32_window import is_windows, send_ctrl_key
+
+        if is_windows():
+
+            def _win32_send(combo: str) -> None:
+                normalized = combo.strip().lower()
+                if normalized == "ctrl+c" and send_ctrl_key(ord("C")):
+                    return
+                if normalized == "ctrl+v" and send_ctrl_key(ord("V")):
+                    return
+                import keyboard
+
+                keyboard.press_and_release(combo)
+
+            return _win32_send
         try:
             import keyboard
         except ImportError as exc:
