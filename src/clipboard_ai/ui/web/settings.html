@@ -459,9 +459,11 @@
       background: rgba(255, 255, 255, 0.10);
     }
 
-    .check-row {
+    .check-row,
+    .field label.check-row {
       display: inline-flex;
       align-items: center;
+      justify-content: flex-start;
       gap: 8px;
       margin-top: 2px;
       font-size: 11.5px;
@@ -741,6 +743,142 @@
     .btn-primary:hover {
       transform: translateY(-0.5px);
     }
+
+    .footer-note.ok {
+      color: var(--ok-text);
+    }
+
+    .sidebar-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-quit {
+      height: 30px;
+      border-radius: var(--radius-pill);
+      background: rgba(244, 63, 94, 0.10);
+      border: 1px solid rgba(251, 113, 133, 0.24);
+      color: #fecdd3;
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+    }
+
+    .btn-quit:hover {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: rgba(251, 113, 133, 0.48);
+      color: #fff1f2;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .info-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-rim-subtle);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .info-pill span.muted {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .shortcut-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .shortcut-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .scratch-out {
+      min-height: 54px;
+      max-height: 110px;
+      overflow-y: auto;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(10, 13, 20, 0.46);
+      border: 1px solid var(--glass-rim-subtle);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+    }
+
+    .scratch-out.muted {
+      color: var(--text-muted);
+    }
+
+    .scratch-out.error {
+      color: var(--err-text);
+      border-color: var(--err-border);
+    }
+
+    #panel-home {
+      gap: 9px;
+    }
+
+    #panel-home .setting-card {
+      padding: 11px 14px;
+      gap: 8px;
+    }
+
+    #panel-home .shortcut-list {
+      gap: 3px;
+    }
+
+    #panel-home .shortcut-row {
+      padding: 4px 0;
+    }
+
+    #panel-home .scratch-out {
+      min-height: 44px;
+      padding: 8px 11px;
+    }
+
+    .status-banner {
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+      font-size: 11.5px;
+    }
   </style>
 </head>
 <body>
@@ -754,11 +892,17 @@
         </div>
         <div class="brand-meta">
           <span class="brand-name">Clipboard AI</span>
-          <span class="brand-ver">Settings Studio</span>
+          <span class="brand-ver" id="brand-ver">Desktop Studio</span>
         </div>
       </div>
 
       <nav class="nav-list" role="tablist">
+        <button type="button" class="nav-item hidden" id="nav-home" data-section="home" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+          </svg>
+          <span>Home</span>
+        </button>
         <button type="button" class="nav-item active" data-section="providers" role="tab">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <rect x="4" y="4" width="16" height="16" rx="2" />
@@ -782,18 +926,21 @@
         </button>
       </nav>
 
-      <div class="keyring-card">
-        <div class="keyring-top">
-          <span>API KEY STATUS</span>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" />
-            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-          </svg>
+      <div class="sidebar-bottom">
+        <div class="keyring-card">
+          <div class="keyring-top">
+            <span>API KEY STATUS</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          </div>
+          <div class="keyring-status">
+            <span class="status-dot" id="keyring-dot"></span>
+            <span id="keyring-label">Checking…</span>
+          </div>
         </div>
-        <div class="keyring-status">
-          <span class="status-dot" id="keyring-dot"></span>
-          <span id="keyring-label">Checking…</span>
-        </div>
+        <button type="button" class="btn-quit hidden" id="btn-quit">Quit App</button>
       </div>
     </aside>
 
@@ -818,6 +965,65 @@
       </header>
 
       <div class="pane-body">
+        <!-- Home Dashboard (unified desktop mode) -->
+        <section class="tab-panel" id="panel-home">
+          <div class="setting-card">
+            <div class="setting-row-top">
+              <div>
+                <div class="keyring-status" style="font-size:13.5px;font-weight:600;">
+                  <span class="status-dot ok" id="home-status-dot"></span>
+                  <span id="home-status-title">Active — Listening for hotkeys</span>
+                </div>
+                <div class="hotkey-desc" id="home-status-sub" style="margin-top:3px;">Ready across any Windows app.</div>
+              </div>
+              <button type="button" class="mini-pill-btn" id="btn-toggle-pause">Pause</button>
+            </div>
+            <div class="status-banner hidden" id="home-setup-banner"></div>
+            <div class="pill-row">
+              <span class="info-pill"><span class="muted">AI</span> <span id="home-llm-pill">Gemini</span></span>
+              <span class="info-pill"><span class="muted">Model</span> <span id="home-model-pill">gemini-3.5-flash-lite</span></span>
+              <span class="info-pill"><span class="muted">Voice</span> <span id="home-stt-pill">Gemini</span></span>
+            </div>
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-row-top">
+              <div class="hotkey-title">Global Shortcuts</div>
+              <div class="action-row">
+                <button type="button" class="mini-pill-btn" id="btn-home-cmdbar">Open Command Bar</button>
+                <button type="button" class="mini-pill-btn" id="btn-home-undo">Undo Last</button>
+              </div>
+            </div>
+            <div class="shortcut-list">
+              <div class="shortcut-row">
+                <span class="hotkey-desc">Command Bar (presets, diff, preview)</span>
+                <div class="keycap-preview" id="home-preview-popup"></div>
+              </div>
+              <div class="shortcut-row">
+                <span class="hotkey-desc">Voice Refine (transform highlighted text)</span>
+                <div class="keycap-preview" id="home-preview-voice"></div>
+              </div>
+              <div class="shortcut-row">
+                <span class="hotkey-desc">Voice Dictate (insert speech at cursor)</span>
+                <div class="keycap-preview" id="home-preview-dictate"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-row-top">
+              <div>
+                <div class="hotkey-title">Quick AI Test</div>
+                <div class="hotkey-desc">Test your active provider right here (in-memory only, never saved).</div>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-scratch-run" style="height:28px;padding:0 13px;font-size:11.5px;">Refine</button>
+            </div>
+            <input class="text-input" id="scratch-text" type="text" value="hey pls send me the q3 report asap thx" placeholder="Sample text to rewrite…" />
+            <input class="text-input" id="scratch-cmd" type="text" value="Make this polite and professional" placeholder="Instruction (e.g. make concise, fix grammar)…" />
+            <div class="scratch-out muted" id="scratch-out">Click Refine to verify your live AI connection.</div>
+          </div>
+        </section>
+
         <!-- Providers: strict top-to-bottom conditional form -->
         <section class="tab-panel active" id="panel-providers">
           <div>
@@ -984,7 +1190,7 @@
               </div>
               <div class="keycap-preview" id="preview-dictate"></div>
             </div>
-            <input class="text-input" id="hk-dictate" type="text" placeholder="ctrl+alt+space" />
+            <input class="text-input" id="hk-dictate" type="text" placeholder="ctrl+alt+d" />
           </div>
 
           <div class="hotkey-card">
@@ -1027,18 +1233,22 @@
 
       const CUSTOM_VALUE = "__custom__";
       const sectionMeta = {
+        home: ["Home", "Live status, global shortcuts, and quick in-memory AI test."],
         providers: ["Providers", "Choose your AI provider and speech engine — only relevant options appear."],
         audio: ["Voice & Audio", "Tune silence auto-stop, max recording length, and microphone readiness."],
         hotkeys: ["Hotkeys", "Global release-triggered shortcuts active across desktop applications."],
       };
 
       const state = {
+        unified_mode: false,
         llm_provider: "gemini",
         stt_provider: "gemini",
         gemini_model: "gemini-3.5-flash-lite",
         has_keyring_key: false,
         voice_status: {},
+        app_status: null,
       };
+      let currentSection = "providers";
 
       const els = {
         paneTitle: document.getElementById("pane-title"),
@@ -1078,6 +1288,21 @@
         hkVoice: document.getElementById("hk-voice"),
         hkPopup: document.getElementById("hk-popup"),
         footerNote: document.getElementById("footer-note"),
+        footerActions: document.querySelector(".footer-actions"),
+        navHome: document.getElementById("nav-home"),
+        brandVer: document.getElementById("brand-ver"),
+        btnQuit: document.getElementById("btn-quit"),
+        homeDot: document.getElementById("home-status-dot"),
+        homeTitle: document.getElementById("home-status-title"),
+        homeSub: document.getElementById("home-status-sub"),
+        homeBanner: document.getElementById("home-setup-banner"),
+        homeLlmPill: document.getElementById("home-llm-pill"),
+        homeModelPill: document.getElementById("home-model-pill"),
+        homeSttPill: document.getElementById("home-stt-pill"),
+        btnPause: document.getElementById("btn-toggle-pause"),
+        scratchText: document.getElementById("scratch-text"),
+        scratchCmd: document.getElementById("scratch-cmd"),
+        scratchOut: document.getElementById("scratch-out"),
       };
 
       function apiCall(method, ...args) {
@@ -1168,7 +1393,55 @@
         });
       }
 
+      function updateFooterForSection() {
+        const isHome = currentSection === "home";
+        els.footerActions.classList.toggle("hidden", isHome);
+        els.footerNote.classList.remove("error", "ok");
+        if (isHome) {
+          els.footerNote.textContent = "Closing (×) hides to the system tray so hotkeys stay active.";
+        } else if (state.unified_mode) {
+          els.footerNote.textContent = "Applies live without restart · %APPDATA% & Keyring";
+        } else {
+          els.footerNote.textContent = "Saved in %APPDATA% & Windows Credential Manager";
+        }
+      }
+
+      function renderHomeStatus() {
+        const st = state.app_status;
+        if (!st) return;
+        const paused = Boolean(st.paused);
+        const ready = Boolean(st.ready);
+        if (!ready) {
+          els.homeDot.className = "status-dot warn";
+          els.homeTitle.textContent = "Setup required";
+          els.homeSub.textContent = "Open Providers to configure your API key or Ollama.";
+          els.homeBanner.textContent = st.setup_error || "Configure a valid AI provider to enable live hotkeys.";
+          els.homeBanner.classList.remove("hidden");
+        } else if (paused) {
+          els.homeDot.className = "status-dot";
+          els.homeTitle.textContent = "Paused";
+          els.homeSub.textContent = "Global hotkeys are temporarily paused.";
+          els.homeBanner.classList.add("hidden");
+        } else {
+          els.homeDot.className = "status-dot ok";
+          els.homeTitle.textContent = "Active — Listening for hotkeys";
+          els.homeSub.textContent = "Highlight text in any app and trigger a shortcut.";
+          els.homeBanner.classList.add("hidden");
+        }
+        els.btnPause.textContent = paused ? "Resume" : "Pause";
+        const label = (v) => v ? (v === "google" ? "Google Cloud" : v.charAt(0).toUpperCase() + v.slice(1)) : "";
+        els.homeLlmPill.textContent = label(st.llm_provider || state.llm_provider);
+        els.homeModelPill.textContent = st.model || state.gemini_model;
+        els.homeSttPill.textContent = label(st.stt_provider || state.stt_provider);
+        const hk = st.hotkeys || {};
+        renderKeycaps("home-preview-popup", hk.refine_popup || els.hkPopup.value);
+        renderKeycaps("home-preview-voice", hk.refine_voice || els.hkVoice.value);
+        renderKeycaps("home-preview-dictate", hk.dictate || els.hkDictate.value);
+      }
+
       function switchSection(name) {
+        if (name === "home" && !state.unified_mode) name = "providers";
+        currentSection = name;
         document.querySelectorAll(".nav-item[data-section]").forEach((btn) => {
           btn.classList.toggle("active", btn.getAttribute("data-section") === name);
         });
@@ -1178,10 +1451,21 @@
         const meta = sectionMeta[name] || sectionMeta.providers;
         els.paneTitle.textContent = meta[0];
         els.paneSub.textContent = meta[1];
+        updateFooterForSection();
       }
 
       function applyInitialState(data) {
         if (!data) return;
+        state.unified_mode = Boolean(data.unified_mode);
+        state.app_status = data.app_status || null;
+        els.navHome.classList.toggle("hidden", !state.unified_mode);
+        els.btnQuit.classList.toggle("hidden", !state.unified_mode);
+        els.brandVer.textContent = state.unified_mode ? "Desktop Studio" : "Settings Studio";
+        if (state.unified_mode && currentSection === "providers" && !data._keepSection) {
+          switchSection("home");
+        } else {
+          updateFooterForSection();
+        }
         state.llm_provider = data.llm_provider || "gemini";
         state.stt_provider = data.stt_provider || "gemini";
         state.gemini_model = data.gemini_model || "gemini-3.5-flash-lite";
@@ -1231,6 +1515,7 @@
         renderKeycaps("preview-dictate", els.hkDictate.value);
         renderKeycaps("preview-voice", els.hkVoice.value);
         renderKeycaps("preview-popup", els.hkPopup.value);
+        renderHomeStatus();
         syncConditionalForm();
       }
 
@@ -1357,9 +1642,31 @@
       document.getElementById("btn-minimize").addEventListener("click", () => apiCall("minimize"));
       document.getElementById("btn-cancel").addEventListener("click", () => apiCall("cancel"));
       document.getElementById("btn-close").addEventListener("click", () => apiCall("cancel"));
+      els.btnQuit.addEventListener("click", () => apiCall("quit_app"));
+      els.btnPause.addEventListener("click", async () => {
+        const res = await apiCall("toggle_pause");
+        if (res && res.state) {
+          res.state._keepSection = true;
+          applyInitialState(res.state);
+        }
+      });
+      document.getElementById("btn-home-cmdbar").addEventListener("click", () => apiCall("open_command_bar"));
+      document.getElementById("btn-home-undo").addEventListener("click", () => apiCall("undo_last"));
+      document.getElementById("btn-scratch-run").addEventListener("click", async () => {
+        els.scratchOut.className = "scratch-out muted";
+        els.scratchOut.textContent = "Thinking…";
+        const res = await apiCall("refine_scratchpad", els.scratchText.value, els.scratchCmd.value);
+        if (res && res.ok) {
+          els.scratchOut.className = "scratch-out";
+          els.scratchOut.textContent = res.output + (res.elapsed_ms ? "  (" + String(res.elapsed_ms) + " ms)" : "");
+        } else {
+          els.scratchOut.className = "scratch-out error";
+          els.scratchOut.textContent = (res && res.error) || "Quick test failed.";
+        }
+      });
 
       document.getElementById("btn-save").addEventListener("click", async () => {
-        els.footerNote.classList.remove("error");
+        els.footerNote.classList.remove("error", "ok");
         els.footerNote.textContent = "Saving…";
         const selectedModel = els.geminiSelect.value === CUSTOM_VALUE
           ? els.geminiCustom.value.trim()
@@ -1386,6 +1693,16 @@
         if (res && !res.ok) {
           els.footerNote.classList.add("error");
           els.footerNote.textContent = res.error || "Unable to save settings.";
+        } else if (res && res.reloaded) {
+          if (res.state) {
+            res.state._keepSection = true;
+            applyInitialState(res.state);
+          }
+          els.geminiKey.value = "";
+          els.geminiKeyVoice.value = "";
+          els.clearKey.checked = false;
+          els.footerNote.classList.add("ok");
+          els.footerNote.textContent = "Saved & applied live!";
         }
       });
 

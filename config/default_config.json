@@ -46,7 +46,7 @@
     "min_speech_ms": 250
   },
   "hotkeys": {
-    "dictate": "ctrl+alt+space",
+    "dictate": "ctrl+alt+d",
     "refine_voice": "ctrl+alt+right",
     "refine_popup": "ctrl+alt+p",
     "stop_recording": "esc"

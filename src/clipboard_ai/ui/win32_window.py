@@ -102,6 +102,27 @@ def wait_for_window_hwnd(window: object, *, timeout_s: float = 3.0) -> int | Non
     return get_window_hwnd(window)
 
 
+def move_window(hwnd: int, x: int, y: int) -> None:
+    """Reposition a Win32 window without changing size, Z-order, or focus."""
+    if not is_windows() or hwnd <= 0:
+        return
+    windll: Any = getattr(ctypes, "windll", None)
+    if windll is None:
+        return
+    try:
+        windll.user32.SetWindowPos(
+            wintypes.HWND(hwnd),
+            0,
+            int(x),
+            int(y),
+            0,
+            0,
+            _SWP_NOSIZE | _SWP_NOZORDER | _SWP_NOACTIVATE,
+        )
+    except (AttributeError, OSError):
+        logger.debug("Skipping optional Win32 window reposition.", exc_info=True)
+
+
 def set_window_icon(hwnd: int, icon_path: Path | None) -> None:
     """Apply a ``.ico`` file to a Win32 window title bar, taskbar button, and Alt+Tab."""
     if not is_windows() or hwnd <= 0 or icon_path is None or not icon_path.is_file():

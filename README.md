@@ -52,7 +52,7 @@ See [docs/architecture/architecture.md](docs/architecture/architecture.md) and A
 
 | Mode | Default Hotkey | Behaviour |
 |---|---|---|
-| **Voice Dictation** | `ctrl+alt+space` | Records speech (RMS VAD auto-stop or `Esc`), transcribes, inserts at cursor |
+| **Voice Dictation** | `ctrl+alt+d` | Records speech (RMS VAD auto-stop or `Esc`), transcribes, inserts at cursor |
 | **Voice Refinement** | `ctrl+alt+right` | Captures selection, records command, refines (1-hop multimodal with Gemini), replaces selection |
 | **Floating Command Bar** | `ctrl+alt+p` | Opens CustomTkinter bar with presets, voice/text input, streaming preview, Accept/Copy/Retry/Cancel |
 | **System Tray** | Enabled by default | Pause/Resume, Open Command Bar, Undo Last Refinement, Settings…, Quit |

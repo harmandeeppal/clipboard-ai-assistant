@@ -135,7 +135,7 @@
     .topbar-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
     }
 
@@ -144,6 +144,7 @@
       align-items: center;
       gap: 6px;
       padding: 4px 10px;
+      margin-right: 2px;
       border-radius: var(--radius-pill);
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid var(--glass-rim-subtle);
@@ -164,23 +165,30 @@
       box-shadow: 0 0 8px rgba(52, 211, 153, 0.72);
     }
 
-    .icon-close {
+    .win-btn, .icon-close {
       width: 26px;
       height: 26px;
       border-radius: var(--radius-pill);
-      background: rgba(255, 255, 255, 0.055);
-      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.11);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       color: var(--text-secondary);
-      transition: background var(--t-fast), color var(--t-fast), transform var(--t-spring);
+      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-spring);
+    }
+
+    .win-btn:hover, .icon-close:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: var(--text-primary);
+      transform: scale(1.05);
     }
 
     .icon-close:hover {
-      background: rgba(255, 255, 255, 0.14);
-      color: var(--text-primary);
-      transform: scale(1.04);
+      background: rgba(244, 63, 94, 0.28);
+      border-color: rgba(251, 113, 133, 0.55);
+      color: #ffe4e6;
     }
 
     /* Spotlight glass command well */
@@ -677,6 +685,17 @@
       </div>
       <div class="topbar-right">
         <span class="provider-pill" id="provider-pill">Gemini</span>
+        <button class="win-btn" type="button" id="btn-settings" title="Open Settings" aria-label="Open Settings">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.26 1.3.73 1.77.47.47 1.11.73 1.77.73H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+        <button class="win-btn" type="button" id="btn-minimize" title="Minimize" aria-label="Minimize">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M5 12h14" />
+          </svg>
+        </button>
         <button class="icon-close" type="button" id="btn-close" title="Close (Esc)" aria-label="Close">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <path d="M18 6L6 18M6 6l12 12" />
@@ -793,6 +812,8 @@
         btnCancel: document.getElementById("btn-cancel"),
         btnCopy: document.getElementById("btn-copy"),
         btnReplace: document.getElementById("btn-replace"),
+        btnSettings: document.getElementById("btn-settings"),
+        btnMinimize: document.getElementById("btn-minimize"),
         btnClose: document.getElementById("btn-close"),
       };
 
@@ -1040,6 +1061,8 @@
       els.btnListen.addEventListener("click", () => apiCall("toggle_voice"));
       els.btnRetry.addEventListener("click", () => apiCall("retry"));
       els.btnCancel.addEventListener("click", () => apiCall("cancel"));
+      els.btnSettings.addEventListener("click", () => apiCall("open_settings"));
+      els.btnMinimize.addEventListener("click", () => apiCall("minimize"));
       els.btnClose.addEventListener("click", () => apiCall("cancel"));
       els.btnCopy.addEventListener("click", () => apiCall("accept", els.commandInput.value, true));
       els.btnReplace.addEventListener("click", () => apiCall("accept", els.commandInput.value, false));

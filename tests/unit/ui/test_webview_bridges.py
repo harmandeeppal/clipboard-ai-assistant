@@ -160,3 +160,69 @@ def test_settings_bridge_fetch_models_falls_back_offline(monkeypatch, tmp_path: 
 
     oll = bridge.fetch_ollama_models()
     assert oll == {"models": [{"id": "llama3.2", "label": "llama3.2"}], "source": "live"}
+
+
+def test_command_bar_bridge_minimize_and_open_settings() -> None:
+    events: list[str] = []
+    finished: list[PopupSubmission] = []
+    bridge = CommandBarBridge(
+        selected_text="hello",
+        provider_badge="Gemini",
+        auto_listen=False,
+        presets=DEFAULT_PRESETS,
+        transcribe_once=None,
+        stream_preview=None,
+        emit_js=lambda _s: None,
+        on_finish=finished.append,
+        on_minimize=lambda: events.append("minimize"),
+        on_open_settings=lambda: events.append("settings"),
+    )
+    bridge.minimize()
+    assert events == ["minimize"]
+    bridge.open_settings()
+    assert events == ["minimize", "settings"]
+    assert len(finished) == 1
+    assert finished[0].cancelled is True
+
+
+def test_settings_bridge_unified_mode_hot_reloads_and_actions(tmp_path: Path) -> None:
+    cfg = load_config(environ={})
+    store = InMemorySecretStore({"GEMINI_API_KEY": "super-secret"})
+    events: list[str] = []
+    paused = {"value": False}
+    closed: list[bool] = []
+    settings_file = tmp_path / "settings.json"
+
+    bridge = SettingsBridge(
+        config=cfg,
+        secret_store=store,
+        settings_path=settings_file,
+        config_path=None,
+        on_close=closed.append,
+        unified_mode=True,
+        get_app_status=lambda: {"ready": True, "paused": paused["value"], "llm_provider": "gemini"},
+        on_saved=lambda _updated: (events.append("reloaded"), {"ready": True})[1],
+        on_toggle_pause=lambda: (paused.__setitem__("value", not paused["value"]), paused["value"])[1],
+        on_open_command_bar=lambda: events.append("cmdbar"),
+        on_undo=lambda: events.append("undo"),
+        on_refine_scratchpad=lambda text, cmd: {"ok": True, "output": f"{cmd}:{text}"},
+        on_quit=lambda: events.append("quit"),
+    )
+
+    state = bridge.get_initial_state()
+    assert state["unified_mode"] is True
+    assert state["app_status"]["ready"] is True
+
+    res = bridge.save({"silence_timeout_s": "1.2"})
+    assert res["ok"] is True
+    assert res["reloaded"] is True
+    assert closed == []
+    assert "reloaded" in events
+
+    toggled = bridge.toggle_pause()
+    assert toggled["paused"] is True
+    assert bridge.refine_scratchpad("hi", "polish") == {"ok": True, "output": "polish:hi"}
+    bridge.open_command_bar()
+    bridge.undo_last()
+    bridge.quit_app()
+    assert events == ["reloaded", "cmdbar", "undo", "quit"]

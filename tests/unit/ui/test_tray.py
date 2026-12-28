@@ -24,10 +24,17 @@ def test_system_tray_lifecycle_and_callbacks():
         def stop(self):
             state["stopped"] = True
 
+    captured_items = []
+
+    def make_item(label, action, **kwargs):
+        item = (label, action, kwargs)
+        captured_items.append(item)
+        return item
+
     fake_pystray = SimpleNamespace(
         Icon=_FakeIcon,
         Menu=lambda *items: list(items),
-        MenuItem=lambda label, action: (label, action),
+        MenuItem=make_item,
     )
     fake_image = SimpleNamespace(new=lambda mode, size, color: (mode, size, color))
     fake_draw = SimpleNamespace(
@@ -45,6 +52,7 @@ def test_system_tray_lifecycle_and_callbacks():
 
     tray = SystemTrayController(
         title="Test Tray",
+        on_open_app=lambda: state.__setitem__("opened", True),
         on_toggle_pause=toggle_pause,
         on_quit=lambda: state.__setitem__("quit", True),
         pystray_module=fake_pystray,
@@ -53,6 +61,10 @@ def test_system_tray_lifecycle_and_callbacks():
     )
     assert tray.start() is True
     assert state["started"] is True
+    assert captured_items[0][0] == "Open Clipboard AI"
+    assert captured_items[0][2].get("default") is True
+    tray._handle_open_app()
+    assert state["opened"] is True
     tray._handle_toggle_pause()
     assert state["paused"] is True
     tray._handle_quit()
