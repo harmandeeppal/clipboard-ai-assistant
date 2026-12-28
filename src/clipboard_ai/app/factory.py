@@ -21,23 +21,39 @@ from clipboard_ai.providers.mocks import (
 )
 from clipboard_ai.providers.ollama import OllamaLLMProvider
 from clipboard_ai.providers.whisper_stt import FasterWhisperSTTProvider
-from clipboard_ai.ui.modern_popup import ModernCommandPopup
+from clipboard_ai.ui.webview_command_bar import WebViewCommandPopup
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from clipboard_ai.config.models import AppConfig
     from clipboard_ai.domain.models import PopupSubmission
-    from clipboard_ai.domain.protocols import AudioCommandRefiner, LLMProvider, SpeechToTextProvider, StatusSink
+    from clipboard_ai.domain.protocols import (
+        AudioCommandRefiner,
+        CommandPopup,
+        LLMProvider,
+        SpeechToTextProvider,
+        StatusSink,
+    )
 
 
 def make_stop_key_checker(combo: str) -> Callable[[], bool]:
     """Return a polling predicate checking if ``combo`` is currently pressed.
 
-    Lazily imports ``keyboard`` and returns ``False`` safely when unavailable.
+    Uses ``GetAsyncKeyState`` directly on Windows for ``esc``/``escape`` to avoid
+    low-level ``keyboard`` hooks; falls back lazily to ``keyboard`` otherwise.
     """
+    normalized = combo.strip().lower()
 
     def _is_pressed() -> bool:
+        if normalized in {"esc", "escape"}:
+            import ctypes
+            import platform
+
+            if platform.system() == "Windows":
+                windll = getattr(ctypes, "windll", None)
+                if windll is not None:
+                    return bool(int(windll.user32.GetAsyncKeyState(0x1B)) & 0x8000)
         try:
             import keyboard
 
@@ -172,6 +188,7 @@ def build_live_assistant(
     require_stt: bool = True,
     provider_override: str | None = None,
     stt_provider_override: str | None = None,
+    popup_override: CommandPopup | None = None,
 ) -> ClipboardAssistant:
     """Create a live assistant wired to configured LLM, STT, multimodal refiner, and OS adapters.
 
@@ -193,6 +210,7 @@ def build_live_assistant(
         no_speech_timeout_s=config.audio.no_speech_timeout_s,
         silence_threshold_rms=config.audio.silence_threshold_rms,
         min_speech_ms=config.audio.min_speech_ms,
+        input_device_index=config.audio.input_device_index,
         should_stop=make_stop_key_checker(config.hotkeys.stop_recording),
     )
     clipboard = SystemClipboardBackend(
@@ -201,11 +219,11 @@ def build_live_assistant(
         paste_delay_ms=config.clipboard.paste_delay_ms,
         max_text_chars=config.clipboard.max_text_chars,
     )
-    badge = f"{active_llm.title()} / {active_stt.title()}"
-    popup = ModernCommandPopup(
+    badge = f"{active_llm.title()} · {active_stt.title()}"
+    popup: CommandPopup = popup_override or WebViewCommandPopup(
         title=config.ui.popup_title,
-        width_px=max(config.ui.popup_width_px, 620),
-        height_px=max(config.ui.popup_height_px, 440),
+        width_px=max(config.ui.popup_width_px, 696),
+        height_px=max(config.ui.popup_height_px, 516),
         auto_listen=config.ui.popup_auto_listen,
         provider_badge=badge,
     )

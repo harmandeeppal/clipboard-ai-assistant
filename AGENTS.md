@@ -33,7 +33,14 @@ Voice- and hotkey-driven desktop clipboard AI assistant written in Python 3.12+.
   - Scrub secrets in logs via `SecretRedactingFilter`.
   - Keep the microphone off until an explicit user trigger. Do not persist raw audio or clipboard text to disk.
 - **Offline deterministic tests:** Unit and integration tests use injected fakes, clocks, and sleeps — zero microphone, hotkey, display, or live network calls. Report manual hardware/live-API checks explicitly as `NOT RUN:`.
-- **Git hygiene:** Branch from `dev` as `<type>/<work-item-id>-<short-description>`. Use Conventional Commits citing the work-item ID. Never push directly to `dev`/`main`, skip hooks (`--no-verify`), or push/install large packages without owner approval.
+- **Git hygiene:** Branch from `dev` as `<type>/<work-item-id>-<short-description>`. Use Conventional Commits citing the work-item ID. Never push directly to `dev`/`main`, skip hooks (`--no-verify`), or push/install large packages without owner approval. Stop on `dev` (see Release & Promotion Gate below).
+
+## Release & Promotion Gate
+
+- All feature, bugfix, refactor, and docs PRs branch from `dev`, merge into `dev`, and **stop on `dev`**.
+- Never open or merge a `dev` → `main` PR, push a `v*` tag, or publish a GitHub Release without explicit owner sign-off after manual UAT on `dev` (especially for UI, audio, hotkey, keyring, or packaging changes).
+- To test a cloud-built Windows `.exe` before touching `main`, trigger `.github/workflows/release-windows.yml` via `workflow_dispatch` on `dev` (`gh workflow run release-windows.yml --ref dev`) and download the `ClipboardAIAssistant-windows-x64` Actions artifact.
+- Always inspect the full promotion diff (`compare/main...dev` or a **Draft** `dev` → `main` PR) before promoting to `main`.
 
 ## Verification Command
 

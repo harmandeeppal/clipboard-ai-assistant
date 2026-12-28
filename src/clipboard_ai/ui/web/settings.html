@@ -1,0 +1,1808 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;" />
+  <title>Clipboard AI Assistant — Settings</title>
+  <style>
+    /*__INLINE_TOKENS_CSS__*/
+
+    .studio {
+      display: grid;
+      grid-template-columns: 204px 1fr;
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-xl);
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.025) 36%, rgba(255, 255, 255, 0.0) 68%, rgba(255, 255, 255, 0.05) 100%),
+        var(--glass-shell);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-rim);
+      box-shadow: var(--glass-specular);
+      overflow: hidden;
+      animation: glass-enter 200ms var(--ease-fluid);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      background: var(--glass-sidebar);
+      border-right: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 18px 13px 15px;
+      gap: 20px;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 5px;
+    }
+
+    .brand-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      box-shadow: var(--btn-primary-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .brand-ver {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-align: left;
+      border: 1px solid transparent;
+      transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow: var(--glass-specular-soft);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .keyring-card {
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--glass-specular-soft);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .keyring-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .keyring-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .status-dot.ok {
+      background: var(--ok);
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.72);
+    }
+
+    .status-dot.warn {
+      background: #fbbf24;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
+    }
+
+    /* Main pane */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    /* IMPORTANT: drag region is ONLY on .pane-drag, NOT wrapping .window-controls */
+    .pane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px 12px 22px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
+
+    .pane-drag {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .pane-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .pane-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .window-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+      align-self: flex-start;
+    }
+
+    .win-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), transform var(--t-spring);
+    }
+
+    .win-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: var(--text-primary);
+      transform: scale(1.05);
+    }
+
+    .win-btn.close:hover {
+      background: rgba(244, 63, 94, 0.28);
+      border-color: rgba(251, 113, 133, 0.55);
+      color: #ffe4e6;
+    }
+
+    .pane-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 22px;
+      user-select: text;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.055em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+
+    /* Glass provider cards */
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .choice-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
+      text-align: left;
+      transition: background var(--t-fast), border-color var(--t-fast);
+    }
+
+    .choice-card:hover {
+      background: var(--glass-card-hover);
+      border-color: var(--glass-rim);
+    }
+
+    .choice-card.selected {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));
+      border-color: var(--glass-rim-top);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 6px 18px rgba(0, 0, 0, 0.18);
+    }
+
+    .choice-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .choice-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .radio-ring {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.34);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .choice-card.selected .radio-ring {
+      border-color: #ffffff;
+    }
+
+    .choice-card.selected .radio-ring::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.65);
+    }
+
+    .choice-desc {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    /* Conditional form card */
+    .cond-card {
+      background: rgba(12, 14, 21, 0.34);
+      border: 1px solid var(--glass-rim-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--glass-specular-soft);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .row-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex: 1;
+    }
+
+    .text-input, .glass-select {
+      width: 100%;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: var(--glass-well);
+      border: 1px solid var(--glass-rim-subtle);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color var(--t-fast), background var(--t-fast);
+    }
+
+    .glass-select {
+      cursor: pointer;
+      padding-right: 28px;
+    }
+
+    .glass-select option {
+      background: #161924;
+      color: #f7f8fc;
+    }
+
+    .text-input:focus, .glass-select:focus {
+      border-color: var(--glass-rim-focus);
+      background: rgba(12, 15, 22, 0.58);
+    }
+
+    .text-input.has-btn {
+      padding-right: 36px;
+    }
+
+    .mini-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background var(--t-fast), border-color var(--t-fast);
+    }
+
+    .mini-pill-btn:hover:not(:disabled) {
+      background: var(--glass-card-hover);
+      border-color: var(--glass-rim);
+    }
+
+    .meta-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .meta-badge.live {
+      color: var(--ok-text);
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-pill);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .eye-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.10);
+    }
+
+    .check-row,
+    .field label.check-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .check-row input {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 5px;
+      border: 1px solid var(--glass-rim);
+      background: var(--glass-well);
+      position: relative;
+      cursor: pointer;
+    }
+
+    .check-row input:checked {
+      background: #f7f8fc;
+      border-color: #ffffff;
+    }
+
+    .check-row input:checked::after {
+      content: "";
+      position: absolute;
+      left: 4.5px;
+      top: 1.5px;
+      width: 4px;
+      height: 8px;
+      border: solid #0b0d14;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    /* Segmented 3-way glass control */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-control);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .seg-btn {
+      height: 30px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+    }
+
+    .seg-btn:hover {
+      color: var(--text-secondary);
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.11));
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .readiness-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .readiness-row.ok {
+      color: var(--ok-text);
+    }
+
+    .readiness-row.warn {
+      color: #fde68a;
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Voice & Audio cards */
+    .setting-card {
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--glass-specular-soft);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .setting-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .value-badge {
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid var(--glass-rim);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-primary);
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--btn-primary-bg);
+      border: 1px solid #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    .size-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .size-chip {
+      height: 30px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+    }
+
+    .size-chip.active {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: var(--glass-rim-top);
+      color: var(--text-primary);
+    }
+
+    /* Hotkeys */
+    .hotkey-card {
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--glass-specular-soft);
+      padding: 12px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hotkey-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hotkey-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .hotkey-desc {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .keycap-preview {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .keycap-plus {
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+
+    /* Footer */
+    .pane-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 22px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(10, 12, 18, 0.34);
+      flex-shrink: 0;
+    }
+
+    .footer-note {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .footer-note.error {
+      color: var(--err-text);
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 34px;
+      padding: 0 15px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-spring);
+    }
+
+    .btn-ghost {
+      color: var(--text-secondary);
+      border: 1px solid var(--glass-rim-subtle);
+      background: var(--glass-card);
+      box-shadow: var(--glass-specular-soft);
+    }
+
+    .btn-ghost:hover {
+      background: var(--glass-card-hover);
+      color: var(--text-primary);
+    }
+
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: var(--btn-primary-glow);
+      font-weight: 600;
+      padding: 0 18px;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-0.5px);
+    }
+
+    .footer-note.ok {
+      color: var(--ok-text);
+    }
+
+    .sidebar-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-quit {
+      height: 30px;
+      border-radius: var(--radius-pill);
+      background: rgba(244, 63, 94, 0.10);
+      border: 1px solid rgba(251, 113, 133, 0.24);
+      color: #fecdd3;
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+    }
+
+    .btn-quit:hover {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: rgba(251, 113, 133, 0.48);
+      color: #fff1f2;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .info-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-rim-subtle);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .info-pill span.muted {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .shortcut-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .shortcut-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .scratch-out {
+      min-height: 54px;
+      max-height: 110px;
+      overflow-y: auto;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(10, 13, 20, 0.46);
+      border: 1px solid var(--glass-rim-subtle);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+    }
+
+    .scratch-out.muted {
+      color: var(--text-muted);
+    }
+
+    .scratch-out.error {
+      color: var(--err-text);
+      border-color: var(--err-border);
+    }
+
+    #panel-home {
+      gap: 9px;
+    }
+
+    #panel-home .setting-card {
+      padding: 11px 14px;
+      gap: 8px;
+    }
+
+    #panel-home .shortcut-list {
+      gap: 3px;
+    }
+
+    #panel-home .shortcut-row {
+      padding: 4px 0;
+    }
+
+    #panel-home .scratch-out {
+      min-height: 44px;
+      padding: 8px 11px;
+    }
+
+    .status-banner {
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+      font-size: 11.5px;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.10);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #34d399, #38bdf8);
+      transition: width 240ms ease;
+    }
+
+    .meter-fill.warn {
+      background: linear-gradient(90deg, #fbbf24, #fb7185);
+    }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <aside class="sidebar">
+      <div class="sidebar-brand pywebview-drag-region">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
+          </svg>
+        </div>
+        <div class="brand-meta">
+          <span class="brand-name">Clipboard AI</span>
+          <span class="brand-ver" id="brand-ver">Desktop Studio</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" role="tablist">
+        <button type="button" class="nav-item hidden" id="nav-home" data-section="home" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+          </svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="nav-item active" data-section="providers" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <rect x="9" y="9" width="6" height="6" />
+          </svg>
+          <span>Providers</span>
+        </button>
+        <button type="button" class="nav-item" data-section="audio" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="12" rx="3" />
+            <path d="M5 10a7 7 0 0 0 14 0M12 17v4M9 21h6" />
+          </svg>
+          <span>Voice &amp; Audio</span>
+        </button>
+        <button type="button" class="nav-item" data-section="hotkeys" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h8" />
+          </svg>
+          <span>Hotkeys</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="keyring-card">
+          <div class="keyring-top">
+            <span>API KEY STATUS</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          </div>
+          <div class="keyring-status">
+            <span class="status-dot" id="keyring-dot"></span>
+            <span id="keyring-label">Checking…</span>
+          </div>
+        </div>
+        <button type="button" class="btn-quit hidden" id="btn-quit">Quit App</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="pane-header">
+        <div class="pane-drag pywebview-drag-region">
+          <h1 class="pane-title" id="pane-title">Providers</h1>
+          <p class="pane-sub" id="pane-sub">Choose your AI provider and speech engine — only relevant options appear.</p>
+        </div>
+        <div class="window-controls">
+          <button type="button" class="win-btn" id="btn-minimize" aria-label="Minimize" title="Minimize">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M5 12h14" />
+            </svg>
+          </button>
+          <button type="button" class="win-btn close" id="btn-close" aria-label="Close" title="Close (Esc)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="pane-body">
+        <!-- Home Dashboard (unified desktop mode) -->
+        <section class="tab-panel" id="panel-home">
+          <div class="setting-card">
+            <div class="setting-row-top">
+              <div>
+                <div class="keyring-status" style="font-size:13.5px;font-weight:600;">
+                  <span class="status-dot ok" id="home-status-dot"></span>
+                  <span id="home-status-title">Active — Listening for hotkeys</span>
+                </div>
+                <div class="hotkey-desc" id="home-status-sub" style="margin-top:3px;">Ready across any Windows app.</div>
+              </div>
+              <button type="button" class="mini-pill-btn" id="btn-toggle-pause">Pause</button>
+            </div>
+            <div class="status-banner hidden" id="home-setup-banner"></div>
+            <div class="pill-row">
+              <span class="info-pill"><span class="muted">AI</span> <span id="home-llm-pill">Gemini</span></span>
+              <span class="info-pill"><span class="muted">Model</span> <span id="home-model-pill">gemini-3.5-flash-lite</span></span>
+              <span class="info-pill"><span class="muted">Voice</span> <span id="home-stt-pill">Gemini</span></span>
+            </div>
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-row-top">
+              <div class="hotkey-title">Global Shortcuts</div>
+              <div class="action-row">
+                <button type="button" class="mini-pill-btn" id="btn-home-cmdbar">Open Command Bar</button>
+                <button type="button" class="mini-pill-btn" id="btn-home-undo">Undo Last</button>
+              </div>
+            </div>
+            <div class="shortcut-list">
+              <div class="shortcut-row">
+                <span class="hotkey-desc">Command Bar (presets, diff, preview)</span>
+                <div class="keycap-preview" id="home-preview-popup"></div>
+              </div>
+              <div class="shortcut-row">
+                <span class="hotkey-desc">Voice Refine (transform highlighted text)</span>
+                <div class="keycap-preview" id="home-preview-voice"></div>
+              </div>
+              <div class="shortcut-row">
+                <span class="hotkey-desc">Voice Dictate (insert speech at cursor)</span>
+                <div class="keycap-preview" id="home-preview-dictate"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-row-top">
+              <div>
+                <div class="hotkey-title">Quick AI Test</div>
+                <div class="hotkey-desc">Test your active provider right here (in-memory only, never saved).</div>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-scratch-run" style="height:28px;padding:0 13px;font-size:11.5px;">Refine</button>
+            </div>
+            <input class="text-input" id="scratch-text" type="text" value="hey pls send me the q3 report asap thx" placeholder="Sample text to rewrite…" />
+            <input class="text-input" id="scratch-cmd" type="text" value="Make this polite and professional" placeholder="Instruction (e.g. make concise, fix grammar)…" />
+            <div class="scratch-out muted" id="scratch-out">Click Refine to verify your live AI connection.</div>
+          </div>
+        </section>
+
+        <!-- Providers: strict top-to-bottom conditional form -->
+        <section class="tab-panel active" id="panel-providers">
+          <div>
+            <div class="section-label"><span>1. AI Provider</span></div>
+            <div class="card-grid">
+              <button type="button" class="choice-card selected" data-llm="gemini">
+                <div class="choice-head">
+                  <span class="choice-title">Gemini</span>
+                  <span class="radio-ring"></span>
+                </div>
+                <span class="choice-desc">Fast cloud AI models &amp; live streaming via API key.</span>
+              </button>
+              <button type="button" class="choice-card" data-llm="ollama">
+                <div class="choice-head">
+                  <span class="choice-title">Ollama</span>
+                  <span class="radio-ring"></span>
+                </div>
+                <span class="choice-desc">100% offline local models running on your PC.</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Shown ONLY when AI Provider = Gemini -->
+          <div class="cond-card" id="section-gemini-config">
+            <div class="field">
+              <label for="gemini-model-select">
+                <span>Model</span>
+                <span class="meta-badge" id="gemini-model-meta">Loading list…</span>
+              </label>
+              <div class="row-inline">
+                <select class="glass-select" id="gemini-model-select"></select>
+                <button type="button" class="mini-pill-btn" id="btn-refresh-gemini" title="Fetch all available models from Gemini API">
+                  <span>Refresh</span>
+                </button>
+              </div>
+              <input class="text-input hidden" id="gemini-model-custom" type="text" placeholder="Enter custom Gemini model ID" />
+            </div>
+
+            <div class="field" id="gemini-key-primary-wrap">
+              <label for="gemini-key">
+                <span>API Key</span>
+                <span class="meta-badge" id="gemini-key-source"></span>
+              </label>
+              <div class="input-wrap">
+                <input class="text-input has-btn" id="gemini-key" type="password" placeholder="Leave blank to keep existing key" />
+                <button type="button" class="eye-btn" id="btn-toggle-key" aria-label="Toggle visibility">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <label class="check-row hidden" id="clear-key-row">
+                <input type="checkbox" id="clear-key" />
+                <span>Clear stored key from Windows Credential Manager</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Shown ONLY when AI Provider = Ollama -->
+          <div class="cond-card hidden" id="section-ollama-config">
+            <div class="field">
+              <label for="ollama-url"><span>Local Server URL</span></label>
+              <input class="text-input" id="ollama-url" type="text" placeholder="http://127.0.0.1:11434" />
+            </div>
+            <div class="field">
+              <label for="ollama-model">
+                <span>Model</span>
+                <span class="meta-badge" id="ollama-model-meta">Loopback only</span>
+              </label>
+              <div class="row-inline">
+                <input class="text-input" id="ollama-model" type="text" placeholder="llama3.2" />
+                <button type="button" class="mini-pill-btn" id="btn-detect-ollama" title="Detect models installed in Ollama">
+                  <span>Detect</span>
+                </button>
+              </div>
+              <select class="glass-select hidden" id="ollama-model-select"></select>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-label"><span>2. Speech-to-Text (Voice)</span></div>
+            <div class="segmented">
+              <button type="button" class="seg-btn active" data-stt="gemini">Gemini</button>
+              <button type="button" class="seg-btn" data-stt="google">Google Cloud</button>
+              <button type="button" class="seg-btn" data-stt="whisper">Whisper</button>
+            </div>
+          </div>
+
+          <!-- Conditional Voice Provider details -->
+          <div class="cond-card" id="section-stt-details">
+            <div class="readiness-row" id="stt-readiness-row">
+              <span class="status-dot" id="stt-readiness-dot"></span>
+              <span id="stt-readiness-text">Checking status…</span>
+            </div>
+
+            <!-- Only shown when AI Provider is Ollama AND Speech is Gemini -->
+            <div class="field hidden" id="gemini-key-voice-wrap">
+              <label for="gemini-key-voice"><span>Gemini API Key (for voice)</span></label>
+              <input class="text-input" id="gemini-key-voice" type="password" placeholder="Leave blank to keep existing key" />
+            </div>
+
+            <!-- Only shown when Speech-to-Text = Whisper -->
+            <div class="field hidden" id="whisper-config-wrap">
+              <label for="whisper-model"><span>Whisper Model Size</span></label>
+              <div class="size-grid" id="whisper-sizes">
+                <button type="button" class="size-chip" data-size="tiny.en">tiny.en</button>
+                <button type="button" class="size-chip active" data-size="base.en">base.en</button>
+                <button type="button" class="size-chip" data-size="small.en">small.en</button>
+                <button type="button" class="size-chip" data-size="medium.en">medium.en</button>
+              </div>
+              <input class="text-input" id="whisper-model" type="text" placeholder="Custom model name (e.g. base.en)" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Voice & Audio -->
+        <section class="tab-panel" id="panel-audio">
+          <div class="setting-card">
+            <div class="setting-row-top">
+              <div>
+                <div class="hotkey-title">Silence Auto-Stop (VAD)</div>
+                <div class="hotkey-desc">Stop recording automatically once you pause speaking.</div>
+              </div>
+              <span class="value-badge" id="silence-badge">0.8s</span>
+            </div>
+            <div class="range-row">
+              <input type="range" id="silence-range" min="0.4" max="3.0" step="0.1" value="0.8" />
+              <input class="text-input" id="silence-input" type="text" style="width:74px;text-align:center;" />
+            </div>
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-row-top">
+              <div>
+                <div class="hotkey-title">Max Recording Duration</div>
+                <div class="hotkey-desc">Safety cap for a single voice capture.</div>
+              </div>
+              <span class="value-badge" id="maxdur-badge">15s</span>
+            </div>
+            <div class="range-row">
+              <input type="range" id="maxdur-range" min="5" max="30" step="1" value="15" />
+              <input class="text-input" id="maxdur-input" type="text" style="width:74px;text-align:center;" />
+            </div>
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-row-top">
+              <div>
+                <div class="hotkey-title">Input Microphone</div>
+                <div class="hotkey-desc">Choose which microphone to record from and verify it hears your voice.</div>
+              </div>
+              <button type="button" class="mini-pill-btn" id="btn-test-mic">Test Mic (1.5s)</button>
+            </div>
+            <select class="glass-select" id="mic-device-select">
+              <option value="default">System Default</option>
+            </select>
+            <div class="meter-track"><div class="meter-fill" id="mic-meter-fill"></div></div>
+            <div class="readiness-row" id="mic-status-row">
+              <span class="status-dot" id="mic-status-dot"></span>
+              <span id="mic-status-text">Checking microphone driver…</span>
+            </div>
+            <span class="field-hint">16 kHz · Mono · Stop early with Esc. Audio stays in memory and is never written to disk.</span>
+          </div>
+        </section>
+
+        <!-- Hotkeys -->
+        <section class="tab-panel" id="panel-hotkeys">
+          <div class="hotkey-card">
+            <div class="hotkey-top">
+              <div>
+                <div class="hotkey-title">Dictate</div>
+                <div class="hotkey-desc">Capture speech and insert text at the active cursor.</div>
+              </div>
+              <div class="keycap-preview" id="preview-dictate"></div>
+            </div>
+            <input class="text-input" id="hk-dictate" type="text" placeholder="ctrl+alt+d" />
+          </div>
+
+          <div class="hotkey-card">
+            <div class="hotkey-top">
+              <div>
+                <div class="hotkey-title">Voice Refine</div>
+                <div class="hotkey-desc">Transform selected text using a single spoken command.</div>
+              </div>
+              <div class="keycap-preview" id="preview-voice"></div>
+            </div>
+            <input class="text-input" id="hk-voice" type="text" placeholder="ctrl+alt+right" />
+          </div>
+
+          <div class="hotkey-card">
+            <div class="hotkey-top">
+              <div>
+                <div class="hotkey-title">Command Bar</div>
+                <div class="hotkey-desc">Open the Liquid Glass bar with presets and live diff preview.</div>
+              </div>
+              <div class="keycap-preview" id="preview-popup"></div>
+            </div>
+            <input class="text-input" id="hk-popup" type="text" placeholder="ctrl+alt+p" />
+          </div>
+        </section>
+      </div>
+
+      <footer class="pane-footer">
+        <span class="footer-note" id="footer-note">Saved in %APPDATA% &amp; Windows Credential Manager</span>
+        <div class="footer-actions">
+          <button type="button" class="btn btn-ghost" id="btn-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-save">Save Changes</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const CUSTOM_VALUE = "__custom__";
+      const sectionMeta = {
+        home: ["Home", "Live status, global shortcuts, and quick in-memory AI test."],
+        providers: ["Providers", "Choose your AI provider and speech engine — only relevant options appear."],
+        audio: ["Voice & Audio", "Tune silence auto-stop, max recording length, and microphone readiness."],
+        hotkeys: ["Hotkeys", "Global release-triggered shortcuts active across desktop applications."],
+      };
+
+      const state = {
+        unified_mode: false,
+        llm_provider: "gemini",
+        stt_provider: "gemini",
+        gemini_model: "gemini-3.5-flash-lite",
+        has_keyring_key: false,
+        voice_status: {},
+        app_status: null,
+      };
+      let currentSection = "providers";
+
+      const els = {
+        paneTitle: document.getElementById("pane-title"),
+        paneSub: document.getElementById("pane-sub"),
+        keyringDot: document.getElementById("keyring-dot"),
+        keyringLabel: document.getElementById("keyring-label"),
+        secGemini: document.getElementById("section-gemini-config"),
+        secOllama: document.getElementById("section-ollama-config"),
+        geminiSelect: document.getElementById("gemini-model-select"),
+        geminiCustom: document.getElementById("gemini-model-custom"),
+        geminiMeta: document.getElementById("gemini-model-meta"),
+        geminiKey: document.getElementById("gemini-key"),
+        geminiKeyVoice: document.getElementById("gemini-key-voice"),
+        geminiKeyVoiceWrap: document.getElementById("gemini-key-voice-wrap"),
+        geminiKeySource: document.getElementById("gemini-key-source"),
+        clearKeyRow: document.getElementById("clear-key-row"),
+        clearKey: document.getElementById("clear-key"),
+        ollamaUrl: document.getElementById("ollama-url"),
+        ollamaModel: document.getElementById("ollama-model"),
+        ollamaMeta: document.getElementById("ollama-model-meta"),
+        ollamaSelect: document.getElementById("ollama-model-select"),
+        sttRow: document.getElementById("stt-readiness-row"),
+        sttDot: document.getElementById("stt-readiness-dot"),
+        sttText: document.getElementById("stt-readiness-text"),
+        whisperWrap: document.getElementById("whisper-config-wrap"),
+        whisperModel: document.getElementById("whisper-model"),
+        silenceRange: document.getElementById("silence-range"),
+        silenceInput: document.getElementById("silence-input"),
+        silenceBadge: document.getElementById("silence-badge"),
+        maxdurRange: document.getElementById("maxdur-range"),
+        maxdurInput: document.getElementById("maxdur-input"),
+        maxdurBadge: document.getElementById("maxdur-badge"),
+        micRow: document.getElementById("mic-status-row"),
+        micDot: document.getElementById("mic-status-dot"),
+        micText: document.getElementById("mic-status-text"),
+        micSelect: document.getElementById("mic-device-select"),
+        micMeter: document.getElementById("mic-meter-fill"),
+        btnTestMic: document.getElementById("btn-test-mic"),
+        hkDictate: document.getElementById("hk-dictate"),
+        hkVoice: document.getElementById("hk-voice"),
+        hkPopup: document.getElementById("hk-popup"),
+        footerNote: document.getElementById("footer-note"),
+        footerActions: document.querySelector(".footer-actions"),
+        navHome: document.getElementById("nav-home"),
+        brandVer: document.getElementById("brand-ver"),
+        btnQuit: document.getElementById("btn-quit"),
+        homeDot: document.getElementById("home-status-dot"),
+        homeTitle: document.getElementById("home-status-title"),
+        homeSub: document.getElementById("home-status-sub"),
+        homeBanner: document.getElementById("home-setup-banner"),
+        homeLlmPill: document.getElementById("home-llm-pill"),
+        homeModelPill: document.getElementById("home-model-pill"),
+        homeSttPill: document.getElementById("home-stt-pill"),
+        btnPause: document.getElementById("btn-toggle-pause"),
+        scratchText: document.getElementById("scratch-text"),
+        scratchCmd: document.getElementById("scratch-cmd"),
+        scratchOut: document.getElementById("scratch-out"),
+      };
+
+      function apiCall(method, ...args) {
+        if (window.pywebview && window.pywebview.api && typeof window.pywebview.api[method] === "function") {
+          return window.pywebview.api[method](...args);
+        }
+        return Promise.resolve(null);
+      }
+
+      function clearNode(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+      }
+
+      function renderKeycaps(containerId, combo) {
+        const host = document.getElementById(containerId);
+        clearNode(host);
+        const parts = String(combo || "").split("+").map((p) => p.trim()).filter(Boolean);
+        parts.forEach((part, idx) => {
+          if (idx > 0) {
+            const plus = document.createElement("span");
+            plus.className = "keycap-plus";
+            plus.textContent = "+";
+            host.appendChild(plus);
+          }
+          const kbd = document.createElement("span");
+          kbd.className = "kbd";
+          kbd.textContent = part.charAt(0).toUpperCase() + part.slice(1);
+          host.appendChild(kbd);
+        });
+      }
+
+      function populateGeminiModels(models, source) {
+        clearNode(els.geminiSelect);
+        const list = Array.isArray(models) ? models : [];
+        let matched = false;
+        list.forEach((item) => {
+          const opt = document.createElement("option");
+          opt.value = item.id;
+          opt.textContent = item.label || item.id;
+          if (item.id === state.gemini_model) {
+            opt.selected = true;
+            matched = true;
+          }
+          els.geminiSelect.appendChild(opt);
+        });
+        const customOpt = document.createElement("option");
+        customOpt.value = CUSTOM_VALUE;
+        customOpt.textContent = "Custom model ID…";
+        els.geminiSelect.appendChild(customOpt);
+
+        if (!matched && state.gemini_model) {
+          els.geminiSelect.value = CUSTOM_VALUE;
+          els.geminiCustom.value = state.gemini_model;
+          els.geminiCustom.classList.remove("hidden");
+        } else {
+          els.geminiCustom.classList.add("hidden");
+        }
+
+        els.geminiMeta.classList.toggle("live", source === "live");
+        els.geminiMeta.textContent = source === "live"
+          ? String(list.length) + " live models"
+          : String(list.length) + " default models";
+      }
+
+      function syncConditionalForm() {
+        const isGemini = state.llm_provider === "gemini";
+        document.querySelectorAll(".choice-card[data-llm]").forEach((card) => {
+          card.classList.toggle("selected", card.getAttribute("data-llm") === state.llm_provider);
+        });
+        els.secGemini.classList.toggle("hidden", !isGemini);
+        els.secOllama.classList.toggle("hidden", isGemini);
+
+        document.querySelectorAll(".seg-btn[data-stt]").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-stt") === state.stt_provider);
+        });
+
+        const sttInfo = state.voice_status[state.stt_provider] || { ready: false, message: "Status unavailable." };
+        els.sttDot.className = "status-dot " + (sttInfo.ready ? "ok" : "warn");
+        els.sttRow.className = "readiness-row " + (sttInfo.ready ? "ok" : "warn");
+        els.sttText.textContent = sttInfo.message;
+
+        els.whisperWrap.classList.toggle("hidden", state.stt_provider !== "whisper");
+        els.geminiKeyVoiceWrap.classList.toggle("hidden", !(state.stt_provider === "gemini" && !isGemini));
+        els.clearKeyRow.classList.toggle("hidden", !state.has_keyring_key);
+
+        document.querySelectorAll(".size-chip[data-size]").forEach((chip) => {
+          chip.classList.toggle("active", chip.getAttribute("data-size") === els.whisperModel.value.trim());
+        });
+      }
+
+      function updateFooterForSection() {
+        const isHome = currentSection === "home";
+        els.footerActions.classList.toggle("hidden", isHome);
+        els.footerNote.classList.remove("error", "ok");
+        if (isHome) {
+          els.footerNote.textContent = "Closing (×) hides to the system tray so hotkeys stay active.";
+        } else if (state.unified_mode) {
+          els.footerNote.textContent = "Applies live without restart · %APPDATA% & Keyring";
+        } else {
+          els.footerNote.textContent = "Saved in %APPDATA% & Windows Credential Manager";
+        }
+      }
+
+      function renderHomeStatus() {
+        const st = state.app_status;
+        if (!st) return;
+        const paused = Boolean(st.paused);
+        const ready = Boolean(st.ready);
+        if (!ready) {
+          els.homeDot.className = "status-dot warn";
+          els.homeTitle.textContent = "Setup required";
+          els.homeSub.textContent = "Open Providers to configure your API key or Ollama.";
+          els.homeBanner.textContent = st.setup_error || "Configure a valid AI provider to enable live hotkeys.";
+          els.homeBanner.classList.remove("hidden");
+        } else if (paused) {
+          els.homeDot.className = "status-dot";
+          els.homeTitle.textContent = "Paused";
+          els.homeSub.textContent = "Global hotkeys are temporarily paused.";
+          els.homeBanner.classList.add("hidden");
+        } else {
+          els.homeDot.className = "status-dot ok";
+          els.homeTitle.textContent = "Active — Listening for hotkeys";
+          els.homeSub.textContent = "Highlight text in any app and trigger a shortcut.";
+          els.homeBanner.classList.add("hidden");
+        }
+        els.btnPause.textContent = paused ? "Resume" : "Pause";
+        const label = (v) => v ? (v === "google" ? "Google Cloud" : v.charAt(0).toUpperCase() + v.slice(1)) : "";
+        els.homeLlmPill.textContent = label(st.llm_provider || state.llm_provider);
+        els.homeModelPill.textContent = st.model || state.gemini_model;
+        els.homeSttPill.textContent = label(st.stt_provider || state.stt_provider);
+        const hk = st.hotkeys || {};
+        renderKeycaps("home-preview-popup", hk.refine_popup || els.hkPopup.value);
+        renderKeycaps("home-preview-voice", hk.refine_voice || els.hkVoice.value);
+        renderKeycaps("home-preview-dictate", hk.dictate || els.hkDictate.value);
+      }
+
+      function switchSection(name) {
+        if (name === "home" && !state.unified_mode) name = "providers";
+        currentSection = name;
+        document.querySelectorAll(".nav-item[data-section]").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-section") === name);
+        });
+        document.querySelectorAll(".tab-panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.id === "panel-" + name);
+        });
+        const meta = sectionMeta[name] || sectionMeta.providers;
+        els.paneTitle.textContent = meta[0];
+        els.paneSub.textContent = meta[1];
+        updateFooterForSection();
+      }
+
+      function applyInitialState(data) {
+        if (!data) return;
+        state.unified_mode = Boolean(data.unified_mode);
+        state.app_status = data.app_status || null;
+        els.navHome.classList.toggle("hidden", !state.unified_mode);
+        els.btnQuit.classList.toggle("hidden", !state.unified_mode);
+        els.brandVer.textContent = state.unified_mode ? "Desktop Studio" : "Settings Studio";
+        if (state.unified_mode && currentSection === "providers" && !data._keepSection) {
+          switchSection("home");
+        } else {
+          updateFooterForSection();
+        }
+        state.llm_provider = data.llm_provider || "gemini";
+        state.stt_provider = data.stt_provider || "gemini";
+        state.gemini_model = data.gemini_model || "gemini-3.5-flash-lite";
+        state.has_keyring_key = Boolean(data.has_keyring_key);
+        state.voice_status = data.voice_status || {};
+
+        populateGeminiModels(data.gemini_models || [], "fallback");
+        els.ollamaUrl.value = data.ollama_base_url || "http://127.0.0.1:11434";
+        els.ollamaModel.value = data.ollama_model || "llama3.2";
+        els.whisperModel.value = data.whisper_model_size || "base.en";
+        els.hkDictate.value = data.hotkey_dictate || "";
+        els.hkVoice.value = data.hotkey_refine_voice || "";
+        els.hkPopup.value = data.hotkey_refine_popup || "";
+
+        const sil = String(data.silence_timeout_s || "0.8");
+        els.silenceInput.value = sil;
+        els.silenceRange.value = String(Math.min(3.0, Math.max(0.4, Number(sil) || 0.8)));
+        els.silenceBadge.textContent = sil + "s";
+
+        const maxDur = String(data.max_duration_s || "15").replace(/\.0$/, "");
+        els.maxdurInput.value = maxDur;
+        els.maxdurRange.value = String(Math.min(30, Math.max(5, Number(maxDur) || 15)));
+        els.maxdurBadge.textContent = maxDur + "s";
+
+        const micOk = Boolean(data.pyaudio_installed);
+        els.micDot.className = "status-dot " + (micOk ? "ok" : "warn");
+        els.micRow.className = "readiness-row " + (micOk ? "ok" : "warn");
+        els.micText.textContent = micOk
+          ? "PyAudio driver ready. Click Test Mic to verify your input level."
+          : "PyAudio not installed. Install with: pip install -e \".[voice]\"";
+
+        clearNode(els.micSelect);
+        const defOpt = document.createElement("option");
+        defOpt.value = "default";
+        defOpt.textContent = "System Default";
+        els.micSelect.appendChild(defOpt);
+        const selectedIdx = data.input_device_index;
+        (data.audio_devices || []).forEach((dev) => {
+          const opt = document.createElement("option");
+          opt.value = String(dev.index);
+          opt.textContent = dev.name + (dev.is_default ? " (default)" : "");
+          if (selectedIdx !== null && selectedIdx !== undefined && Number(selectedIdx) === Number(dev.index)) {
+            opt.selected = true;
+          }
+          els.micSelect.appendChild(opt);
+        });
+        if (selectedIdx === null || selectedIdx === undefined) {
+          els.micSelect.value = "default";
+        }
+
+        const src = data.api_key_source || "none";
+        if (src === "keyring") {
+          els.keyringDot.className = "status-dot ok";
+          els.keyringLabel.textContent = "Keyring configured";
+          els.geminiKeySource.textContent = "Stored in Keyring";
+        } else if (src === "env") {
+          els.keyringDot.className = "status-dot ok";
+          els.keyringLabel.textContent = "Active via .env";
+          els.geminiKeySource.textContent = "Loaded from .env";
+        } else {
+          els.keyringDot.className = "status-dot";
+          els.keyringLabel.textContent = "No API key stored";
+          els.geminiKeySource.textContent = "Required for Gemini";
+        }
+
+        renderKeycaps("preview-dictate", els.hkDictate.value);
+        renderKeycaps("preview-voice", els.hkVoice.value);
+        renderKeycaps("preview-popup", els.hkPopup.value);
+        renderHomeStatus();
+        syncConditionalForm();
+      }
+
+      async function refreshGeminiModels() {
+        els.geminiMeta.classList.remove("live");
+        els.geminiMeta.textContent = "Fetching live…";
+        const overrideKey = els.geminiKey.value.trim() || els.geminiKeyVoice.value.trim();
+        const res = await apiCall("fetch_gemini_models", overrideKey);
+        if (res && Array.isArray(res.models)) {
+          populateGeminiModels(res.models, res.source || "fallback");
+        }
+      }
+
+      async function detectOllamaModels() {
+        els.ollamaMeta.textContent = "Scanning localhost…";
+        const res = await apiCall("fetch_ollama_models", els.ollamaUrl.value.trim());
+        const list = res && Array.isArray(res.models) ? res.models : [];
+        if (list.length > 0) {
+          clearNode(els.ollamaSelect);
+          list.forEach((item) => {
+            const opt = document.createElement("option");
+            opt.value = item.id;
+            opt.textContent = item.label || item.id;
+            if (item.id === els.ollamaModel.value.trim()) opt.selected = true;
+            els.ollamaSelect.appendChild(opt);
+          });
+          els.ollamaSelect.classList.remove("hidden");
+          els.ollamaMeta.classList.add("live");
+          els.ollamaMeta.textContent = String(list.length) + " installed";
+        } else {
+          els.ollamaSelect.classList.add("hidden");
+          els.ollamaMeta.classList.remove("live");
+          els.ollamaMeta.textContent = "Ollama not running";
+        }
+      }
+
+      window.__clipboardSettings = {
+        applyState: applyInitialState,
+        switchSection: switchSection,
+        setProvider: function (name) { state.llm_provider = name; syncConditionalForm(); },
+        setStt: function (name) { state.stt_provider = name; syncConditionalForm(); },
+        populateGeminiModels: populateGeminiModels,
+      };
+
+      document.querySelectorAll(".nav-item[data-section]").forEach((btn) => {
+        btn.addEventListener("click", () => switchSection(btn.getAttribute("data-section")));
+      });
+
+      document.querySelectorAll(".choice-card[data-llm]").forEach((card) => {
+        card.addEventListener("click", () => {
+          state.llm_provider = card.getAttribute("data-llm") || "gemini";
+          syncConditionalForm();
+        });
+      });
+
+      document.querySelectorAll(".seg-btn[data-stt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.stt_provider = btn.getAttribute("data-stt") || "gemini";
+          syncConditionalForm();
+        });
+      });
+
+      els.geminiSelect.addEventListener("change", () => {
+        if (els.geminiSelect.value === CUSTOM_VALUE) {
+          els.geminiCustom.classList.remove("hidden");
+          els.geminiCustom.focus();
+        } else {
+          state.gemini_model = els.geminiSelect.value;
+          els.geminiCustom.classList.add("hidden");
+        }
+      });
+
+      els.geminiCustom.addEventListener("input", () => {
+        state.gemini_model = els.geminiCustom.value.trim();
+      });
+
+      els.ollamaSelect.addEventListener("change", () => {
+        els.ollamaModel.value = els.ollamaSelect.value;
+      });
+
+      document.getElementById("btn-refresh-gemini").addEventListener("click", refreshGeminiModels);
+      document.getElementById("btn-detect-ollama").addEventListener("click", detectOllamaModels);
+
+      document.querySelectorAll(".size-chip[data-size]").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          els.whisperModel.value = chip.getAttribute("data-size") || "base.en";
+          syncConditionalForm();
+        });
+      });
+      els.whisperModel.addEventListener("input", syncConditionalForm);
+
+      els.silenceRange.addEventListener("input", () => {
+        els.silenceInput.value = els.silenceRange.value;
+        els.silenceBadge.textContent = els.silenceRange.value + "s";
+      });
+      els.silenceInput.addEventListener("input", () => {
+        const val = Number(els.silenceInput.value);
+        if (!Number.isNaN(val)) {
+          els.silenceRange.value = String(Math.min(3.0, Math.max(0.4, val)));
+          els.silenceBadge.textContent = els.silenceInput.value.trim() + "s";
+        }
+      });
+
+      els.maxdurRange.addEventListener("input", () => {
+        els.maxdurInput.value = els.maxdurRange.value;
+        els.maxdurBadge.textContent = els.maxdurRange.value + "s";
+      });
+      els.maxdurInput.addEventListener("input", () => {
+        const val = Number(els.maxdurInput.value);
+        if (!Number.isNaN(val)) {
+          els.maxdurRange.value = String(Math.min(30, Math.max(5, val)));
+          els.maxdurBadge.textContent = els.maxdurInput.value.trim() + "s";
+        }
+      });
+
+      els.hkDictate.addEventListener("input", () => renderKeycaps("preview-dictate", els.hkDictate.value));
+      els.hkVoice.addEventListener("input", () => renderKeycaps("preview-voice", els.hkVoice.value));
+      els.hkPopup.addEventListener("input", () => renderKeycaps("preview-popup", els.hkPopup.value));
+
+      document.getElementById("btn-toggle-key").addEventListener("click", () => {
+        els.geminiKey.type = els.geminiKey.type === "password" ? "text" : "password";
+      });
+
+      document.getElementById("btn-minimize").addEventListener("click", () => apiCall("minimize"));
+      document.getElementById("btn-cancel").addEventListener("click", () => apiCall("cancel"));
+      document.getElementById("btn-close").addEventListener("click", () => apiCall("cancel"));
+      els.btnQuit.addEventListener("click", () => apiCall("quit_app"));
+      els.btnPause.addEventListener("click", async () => {
+        const res = await apiCall("toggle_pause");
+        if (res && res.state) {
+          res.state._keepSection = true;
+          applyInitialState(res.state);
+        }
+      });
+      document.getElementById("btn-home-cmdbar").addEventListener("click", () => {
+        apiCall("open_command_bar", els.scratchText.value);
+      });
+      els.btnTestMic.addEventListener("click", async () => {
+        els.btnTestMic.disabled = true;
+        els.micDot.className = "status-dot";
+        els.micRow.className = "readiness-row";
+        els.micText.textContent = "Listening for 1.5s — speak now…";
+        els.micMeter.style.width = "10%";
+        els.micMeter.classList.remove("warn");
+        const res = await apiCall("test_microphone", els.micSelect.value);
+        els.btnTestMic.disabled = false;
+        if (!res || !res.ok) {
+          els.micDot.className = "status-dot warn";
+          els.micRow.className = "readiness-row warn";
+          els.micMeter.style.width = "0%";
+          els.micMeter.classList.add("warn");
+          els.micText.textContent = (res && res.error) || "Microphone test failed.";
+          return;
+        }
+        const pct = Math.min(100, Math.max(4, Math.round((Number(res.peak_rms || 0) / 1200) * 100)));
+        els.micMeter.style.width = String(pct) + "%";
+        els.micMeter.classList.toggle("warn", !res.heard_speech);
+        els.micDot.className = "status-dot " + (res.heard_speech ? "ok" : "warn");
+        els.micRow.className = "readiness-row " + (res.heard_speech ? "ok" : "warn");
+        els.micText.textContent = res.message || "Microphone test completed.";
+      });
+      document.getElementById("btn-home-undo").addEventListener("click", () => apiCall("undo_last"));
+      document.getElementById("btn-scratch-run").addEventListener("click", async () => {
+        els.scratchOut.className = "scratch-out muted";
+        els.scratchOut.textContent = "Thinking…";
+        const res = await apiCall("refine_scratchpad", els.scratchText.value, els.scratchCmd.value);
+        if (res && res.ok) {
+          els.scratchOut.className = "scratch-out";
+          els.scratchOut.textContent = res.output + (res.elapsed_ms ? "  (" + String(res.elapsed_ms) + " ms)" : "");
+        } else {
+          els.scratchOut.className = "scratch-out error";
+          els.scratchOut.textContent = (res && res.error) || "Quick test failed.";
+        }
+      });
+
+      document.getElementById("btn-save").addEventListener("click", async () => {
+        els.footerNote.classList.remove("error", "ok");
+        els.footerNote.textContent = "Saving…";
+        const selectedModel = els.geminiSelect.value === CUSTOM_VALUE
+          ? els.geminiCustom.value.trim()
+          : els.geminiSelect.value;
+        const newKey = state.llm_provider === "gemini"
+          ? els.geminiKey.value
+          : els.geminiKeyVoice.value;
+        const payload = {
+          llm_provider: state.llm_provider,
+          stt_provider: state.stt_provider,
+          gemini_model: selectedModel || state.gemini_model,
+          ollama_base_url: els.ollamaUrl.value,
+          ollama_model: els.ollamaModel.value,
+          whisper_model_size: els.whisperModel.value,
+          hotkey_dictate: els.hkDictate.value,
+          hotkey_refine_voice: els.hkVoice.value,
+          hotkey_refine_popup: els.hkPopup.value,
+          silence_timeout_s: els.silenceInput.value,
+          max_duration_s: els.maxdurInput.value,
+          input_device_index: els.micSelect.value,
+          new_gemini_api_key: newKey,
+          clear_gemini_api_key: Boolean(els.clearKey.checked),
+        };
+        const res = await apiCall("save", payload);
+        if (res && !res.ok) {
+          els.footerNote.classList.add("error");
+          els.footerNote.textContent = res.error || "Unable to save settings.";
+        } else if (res && res.reloaded) {
+          if (res.state) {
+            res.state._keepSection = true;
+            applyInitialState(res.state);
+          }
+          els.geminiKey.value = "";
+          els.geminiKeyVoice.value = "";
+          els.clearKey.checked = false;
+          els.footerNote.classList.add("ok");
+          els.footerNote.textContent = "Saved & applied live!";
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          apiCall("cancel");
+        }
+      });
+
+      async function initWhenReady() {
+        if (window.pywebview && window.pywebview.api) {
+          const data = await apiCall("get_initial_state");
+          applyInitialState(data);
+          refreshGeminiModels();
+        }
+      }
+
+      window.addEventListener("pywebviewready", initWhenReady);
+      initWhenReady();
+    })();
+  </script>
+</body>
+</html>

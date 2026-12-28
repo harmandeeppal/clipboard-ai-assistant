@@ -33,6 +33,8 @@ class SettingsFormValues:
     hotkey_refine_voice: str
     hotkey_refine_popup: str
     silence_timeout_s: str
+    max_duration_s: str | None = None
+    input_device_index: str | None = None
     new_gemini_api_key: str = ""
     clear_gemini_api_key: bool = False
 
@@ -69,6 +71,22 @@ class SettingsFormController:
         except ValueError as exc:
             raise ConfigError("Silence timeout must be a valid number.") from exc
 
+        audio_overrides: dict[str, Any] = {"silence_timeout_s": silence_timeout}
+        if values.max_duration_s is not None and values.max_duration_s.strip():
+            try:
+                audio_overrides["max_duration_s"] = float(values.max_duration_s.strip())
+            except ValueError as exc:
+                raise ConfigError("Max recording duration must be a valid number.") from exc
+        if values.input_device_index is not None:
+            raw_dev = values.input_device_index.strip().lower()
+            if not raw_dev or raw_dev == "default":
+                audio_overrides["input_device_index"] = None
+            else:
+                try:
+                    audio_overrides["input_device_index"] = int(raw_dev)
+                except ValueError as exc:
+                    raise ConfigError("Input microphone selection must be a valid device index.") from exc
+
         overrides: dict[str, Any] = {
             "llm_provider": values.llm_provider.strip().lower(),
             "stt_provider": values.stt_provider.strip().lower(),
@@ -83,7 +101,7 @@ class SettingsFormController:
                 "refine_voice": values.hotkey_refine_voice.strip().lower(),
                 "refine_popup": values.hotkey_refine_popup.strip().lower(),
             },
-            "audio": {"silence_timeout_s": silence_timeout},
+            "audio": audio_overrides,
         }
 
         existing = load_user_overrides(self._settings_path)
@@ -125,14 +143,28 @@ def open_settings_dialog(
     settings_path: Path | None = None,
     config_path: Path | None = None,
 ) -> bool:
-    """Open the in-app Settings dialog using CustomTkinter.
+    """Open the in-app Settings dialog using WebView2 with CustomTkinter fallback.
 
     Returns:
         ``True`` if settings were saved, ``False`` if cancelled.
 
     Raises:
-        ClipboardAIError: When GUI display or CustomTkinter is unavailable.
+        ClipboardAIError: When GUI display or UI dependencies are unavailable.
     """
+    try:
+        from clipboard_ai.ui.webview_host import is_webview_available
+        from clipboard_ai.ui.webview_settings import open_webview_settings_dialog
+
+        if is_webview_available():
+            return open_webview_settings_dialog(
+                config=config,
+                secret_store=secret_store,
+                settings_path=settings_path,
+                config_path=config_path,
+            )
+    except ClipboardAIError as exc:
+        logger.info("WebView2 Settings Studio unavailable (%s); falling back to CustomTkinter.", exc)
+
     try:
         import customtkinter as ctk
     except ImportError as exc:

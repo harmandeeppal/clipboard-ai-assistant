@@ -52,6 +52,7 @@ class SystemTrayController:
         title: str = "Clipboard AI Assistant",
         on_toggle_pause: Callable[[], bool],
         on_quit: Callable[[], None],
+        on_open_app: Callable[[], None] | None = None,
         on_open_popup: Callable[[], None] | None = None,
         on_undo: Callable[[], None] | None = None,
         on_open_settings: Callable[[], None] | None = None,
@@ -61,6 +62,7 @@ class SystemTrayController:
     ) -> None:
         self._title = title
         self._on_toggle_pause = on_toggle_pause
+        self._on_open_app = on_open_app
         self._on_open_popup = on_open_popup
         self._on_undo = on_undo
         self._on_open_settings = on_open_settings
@@ -85,8 +87,19 @@ class SystemTrayController:
         _, pil_image, pil_draw = self._load_modules()
         image = pil_image.new("RGBA", (64, 64), (0, 0, 0, 0))
         draw = pil_draw.Draw(image)
-        draw.ellipse((6, 6, 58, 58), fill=color)
-        draw.rectangle((24, 20, 40, 44), fill="#ffffff")
+        draw.rounded_rectangle((4, 4, 60, 60), radius=15, fill="#181c28", outline="#525a6e", width=2)
+        spark = [
+            (32, 13),
+            (37, 27),
+            (51, 32),
+            (37, 37),
+            (32, 51),
+            (27, 37),
+            (13, 32),
+            (27, 27),
+        ]
+        draw.polygon(spark, fill="#f7f8fc")
+        draw.ellipse((43, 43, 60, 60), fill=color, outline="#181c28", width=2)
         return image
 
     def _handle_toggle_pause(self, _icon: object = None, _item: object = None) -> None:
@@ -96,6 +109,10 @@ class SystemTrayController:
     def _handle_open_popup(self, _icon: object = None, _item: object = None) -> None:
         if self._on_open_popup is not None:
             self._on_open_popup()
+
+    def _handle_open_app(self, _icon: object = None, _item: object = None) -> None:
+        if self._on_open_app is not None:
+            self._on_open_app()
 
     def _handle_undo(self, _icon: object = None, _item: object = None) -> None:
         if self._on_undo is not None:
@@ -117,12 +134,15 @@ class SystemTrayController:
         """
         try:
             pystray, _, _ = self._load_modules()
-            items = [
+            items = []
+            if self._on_open_app is not None:
+                items.append(pystray.MenuItem("Open Clipboard AI", self._handle_open_app, default=True))
+            items.append(
                 pystray.MenuItem(
                     lambda _item: "Resume" if self._paused else "Pause",
                     self._handle_toggle_pause,
-                ),
-            ]
+                )
+            )
             if self._on_open_popup is not None:
                 items.append(pystray.MenuItem("Open Command Bar", self._handle_open_popup))
             if self._on_undo is not None:

@@ -54,6 +54,29 @@ def test_compute_pcm16_rms():
     assert compute_pcm16_rms(_pcm_chunk(1000, samples=16)) == pytest.approx(1000.0)
 
 
+def test_recorder_passes_configured_input_device_index():
+    captured_kwargs: dict[str, object] = {}
+    stream = _FakeStream(chunks=[b"\x00\x00" * 64])
+
+    class _CapturingAudio:
+        def open(self, **kwargs):
+            captured_kwargs.update(kwargs)
+            return stream
+
+        def terminate(self) -> None:
+            pass
+
+    ticks = [0.0, 0.1, 2.0, 2.1]
+    rec = PyAudioRecorder(
+        input_device_index=7,
+        silence_timeout_s=0.0,
+        pyaudio_factory=_CapturingAudio,
+        monotonic=lambda: ticks.pop(0) if ticks else 2.1,
+    )
+    rec.record(max_duration_s=1.0)
+    assert captured_kwargs["input_device_index"] == 7
+
+
 def test_records_audio_and_cleans_up_stream():
     stream = _FakeStream(chunks=[b"aa", b"bb"])
     fake_audio = _FakePyAudio(stream)

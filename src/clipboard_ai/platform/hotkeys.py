@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import logging
+import platform
 import threading
 import time
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from clipboard_ai.domain.errors import ClipboardAIError
+from clipboard_ai.platform.win32_hotkeys import Win32HotkeyBackend
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -92,9 +94,9 @@ class KeyboardHotkeyBackend:
                 self._last_trigger[normalized] = now
             callback()
 
-        handle = kb.add_hotkey(normalized, _debounced, trigger_on_release=True)
+        handle = kb.add_hotkey(normalized, _debounced, trigger_on_release=False)
         self._handles.append(handle)
-        logger.info("Registered global hotkey '%s' (on release).", normalized)
+        logger.info("Registered global hotkey '%s'.", normalized)
 
     def unregister_all(self) -> None:
         """Unregister all hotkeys owned by this backend."""
@@ -113,3 +115,10 @@ class KeyboardHotkeyBackend:
     def wait(self, stop_event: threading.Event) -> None:
         """Block until ``stop_event`` is signalled."""
         stop_event.wait()
+
+
+def create_hotkey_backend() -> Win32HotkeyBackend | KeyboardHotkeyBackend:
+    """Return the native Win32 hotkey backend on Windows, or ``keyboard`` fallback elsewhere."""
+    if platform.system() == "Windows":
+        return Win32HotkeyBackend()
+    return KeyboardHotkeyBackend()

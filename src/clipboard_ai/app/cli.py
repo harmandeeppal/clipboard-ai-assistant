@@ -11,9 +11,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from clipboard_ai.app.factory import build_live_assistant, build_offline_assistant
+from clipboard_ai.app.live_runtime import LiveAppController
 from clipboard_ai.app.logging_setup import configure_logging
 from clipboard_ai.config.loader import load_config, validate_live_credentials
 from clipboard_ai.config.secrets import KeyringSecretStore
+from clipboard_ai.config.user_settings import default_user_settings_path
 from clipboard_ai.domain.errors import ClipboardAIError
 from clipboard_ai.domain.models import ActionStatus, PopupSubmission
 from clipboard_ai.platform.hotkeys import KeyboardHotkeyBackend
@@ -21,6 +23,10 @@ from clipboard_ai.providers.mocks import InMemoryStatusSink
 from clipboard_ai.ui.hud import CompositeStatusSink, FloatingStatusHUD, NullStatusHUD
 from clipboard_ai.ui.settings_dialog import open_settings_dialog
 from clipboard_ai.ui.tray import NullTrayController, SystemTrayController
+from clipboard_ai.ui.webview_command_bar import WebViewCommandPopup
+from clipboard_ai.ui.webview_host import WebViewDesktopHost, is_webview_available
+from clipboard_ai.ui.webview_hud import WebViewStatusHUD
+from clipboard_ai.ui.webview_settings import SettingsBridge
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -169,50 +175,49 @@ def _run_headless_refine(
 def _run_live_daemon(
     config: AppConfig,
     *,
+    config_path: Path | None = None,
     disable_tray: bool,
     disable_hud: bool = False,
     provider_override: str | None = None,
     stt_provider_override: str | None = None,
 ) -> int:
     stop_event = threading.Event()
-    assistant_holder: list[object] = []
+    use_webview = is_webview_available()
+    web_host = WebViewDesktopHost(stop_event=stop_event, title=config.ui.popup_title) if use_webview else None
+    runtime_holder: list[LiveAppController] = []
 
     def request_shutdown() -> None:
         stop_event.set()
 
-    def toggle_pause() -> bool:
-        from clipboard_ai.app.assistant import ClipboardAssistant
+    def open_app(section: str = "home") -> None:
+        if web_host is not None:
+            threading.Thread(
+                target=lambda: web_host.show_main_window(section),
+                daemon=True,
+                name="tray-open-app",
+            ).start()
 
-        if assistant_holder and isinstance(assistant_holder[0], ClipboardAssistant):
-            return assistant_holder[0].toggle_paused()
-        return False
+    def toggle_pause() -> bool:
+        return runtime_holder[0].toggle_pause() if runtime_holder else False
 
     def open_popup() -> None:
-        from clipboard_ai.app.assistant import ClipboardAssistant
-
-        if assistant_holder and isinstance(assistant_holder[0], ClipboardAssistant):
-            threading.Thread(
-                target=assistant_holder[0].refine_selection_with_popup,
-                daemon=True,
-                name="hotkey-popup-worker",
-            ).start()
+        if runtime_holder:
+            runtime_holder[0].trigger_command_bar()
 
     def undo_last() -> None:
-        from clipboard_ai.app.assistant import ClipboardAssistant
-
-        if assistant_holder and isinstance(assistant_holder[0], ClipboardAssistant):
-            threading.Thread(
-                target=assistant_holder[0].undo_last_refinement,
-                daemon=True,
-                name="tray-undo-worker",
-            ).start()
+        if runtime_holder:
+            runtime_holder[0].trigger_undo()
 
     def open_settings() -> None:
+        if web_host is not None:
+            open_app("providers")
+            return
+
         def _show() -> None:
             try:
-                saved = open_settings_dialog(config=config, secret_store=KeyringSecretStore())
-                if saved:
-                    logger.info("Settings updated; restart the assistant to apply new hotkeys or providers.")
+                saved = open_settings_dialog(config=config, secret_store=KeyringSecretStore(), config_path=config_path)
+                if saved and runtime_holder:
+                    runtime_holder[0].reload_config()
             except ClipboardAIError as exc:
                 logger.warning("Unable to open Settings dialog: %s", exc)
 
@@ -222,6 +227,7 @@ def _run_live_daemon(
     if config.ui.tray_enabled and not disable_tray:
         tray = SystemTrayController(
             title=config.ui.popup_title,
+            on_open_app=(lambda: open_app("home")) if web_host is not None else None,
             on_toggle_pause=toggle_pause,
             on_open_popup=open_popup,
             on_undo=undo_last,
@@ -231,30 +237,59 @@ def _run_live_daemon(
     else:
         tray = NullTrayController()
 
-    hud: FloatingStatusHUD | NullStatusHUD = NullStatusHUD() if disable_hud else FloatingStatusHUD()
+    hud: FloatingStatusHUD | WebViewStatusHUD | NullStatusHUD
+    if disable_hud:
+        hud = NullStatusHUD()
+    elif web_host is not None:
+        hud = WebViewStatusHUD(web_host)
+    else:
+        hud = FloatingStatusHUD()
     status_sink = CompositeStatusSink((tray, hud))
 
-    assistant = build_live_assistant(
-        config,
+    def _popup_factory(cfg: AppConfig, llm_name: str, stt_name: str) -> WebViewCommandPopup | None:
+        if web_host is None:
+            return None
+        return WebViewCommandPopup(
+            title=cfg.ui.popup_title,
+            width_px=max(cfg.ui.popup_width_px, 696),
+            height_px=max(cfg.ui.popup_height_px, 516),
+            auto_listen=cfg.ui.popup_auto_listen,
+            provider_badge=f"{llm_name.title()} · {stt_name.title()}",
+            host=web_host,
+        )
+
+    runtime = LiveAppController(
+        config=config,
         status_sink=status_sink,
-        require_stt=True,
+        config_path=config_path,
         provider_override=provider_override,
         stt_provider_override=stt_provider_override,
+        popup_factory=_popup_factory,
+        on_needs_setup=lambda: open_app("providers"),
     )
-    assistant_holder.append(assistant)
+    runtime_holder.append(runtime)
+    runtime.start()
 
-    hotkeys = KeyboardHotkeyBackend()
-    hotkeys.register(
-        config.hotkeys.dictate,
-        lambda: threading.Thread(target=assistant.dictate, daemon=True, name="hotkey-dictate").start(),
-    )
-    hotkeys.register(
-        config.hotkeys.refine_voice,
-        lambda: threading.Thread(
-            target=assistant.refine_selection_by_voice, daemon=True, name="hotkey-refine-voice"
-        ).start(),
-    )
-    hotkeys.register(config.hotkeys.refine_popup, open_popup)
+    if web_host is not None:
+        secret_store = KeyringSecretStore()
+        main_bridge = SettingsBridge(
+            config=runtime.config,
+            secret_store=secret_store,
+            settings_path=default_user_settings_path(),
+            config_path=config_path,
+            unified_mode=True,
+            get_config=lambda: runtime.config,
+            get_app_status=runtime.get_status_summary,
+            on_saved=lambda _cfg: runtime.reload_config(),
+            on_toggle_pause=runtime.toggle_pause,
+            on_open_command_bar=runtime.trigger_command_bar,
+            on_undo=runtime.trigger_undo,
+            on_refine_scratchpad=runtime.refine_scratchpad,
+            on_minimize=web_host.minimize_main_window,
+            on_close=lambda _saved: web_host.hide_main_window(),
+            on_quit=request_shutdown,
+        )
+        web_host.attach_main_bridge(main_bridge, initial_section="providers" if runtime.needs_setup else "home")
 
     def _signal_handler(_signum: int, _frame: object) -> None:
         stop_event.set()
@@ -266,16 +301,20 @@ def _run_live_daemon(
         tray.start()
     hud.start()
 
+    active_cfg = runtime.config
     print("Clipboard AI Assistant running.")
-    print(f"  Dictate:       {config.hotkeys.dictate}")
-    print(f"  Voice Refine:  {config.hotkeys.refine_voice}")
-    print(f"  Popup Refine:  {config.hotkeys.refine_popup}")
-    print("Press Ctrl+C (or use the system tray Quit item) to exit.")
+    print(f"  Dictate:       {active_cfg.hotkeys.dictate}")
+    print(f"  Voice Refine:  {active_cfg.hotkeys.refine_voice}")
+    print(f"  Popup Refine:  {active_cfg.hotkeys.refine_popup}")
+    print("Closing the window minimizes to the system tray. Use Quit in the app or tray to exit.")
 
     try:
-        hotkeys.wait(stop_event)
+        if web_host is not None:
+            web_host.run_forever()
+        else:
+            KeyboardHotkeyBackend().wait(stop_event)
     finally:
-        hotkeys.unregister_all()
+        runtime.shutdown()
         hud.stop()
         tray.stop()
     return 0
@@ -312,6 +351,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         return _run_live_daemon(
             config,
+            config_path=args.config,
             disable_tray=args.no_tray,
             disable_hud=args.no_hud,
             provider_override=args.provider,

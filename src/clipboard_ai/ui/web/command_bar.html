@@ -1,0 +1,1125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;" />
+  <title>Clipboard AI Assistant</title>
+  <style>
+    /*__INLINE_TOKENS_CSS__*/
+
+    .shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-xl);
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 34%, rgba(255, 255, 255, 0.0) 62%, rgba(255, 255, 255, 0.06) 100%),
+        var(--glass-shell);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-rim);
+      box-shadow: var(--glass-specular);
+      padding: 15px 18px 15px;
+      gap: 11px;
+      overflow: hidden;
+      animation: glass-enter 220ms var(--ease-fluid);
+    }
+
+    /* Subtle Apple Intelligence iridescent rim glow while listening or streaming */
+    .shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.6px;
+      background: linear-gradient(
+        130deg,
+        rgba(125, 211, 252, 0.78),
+        rgba(196, 181, 253, 0.78),
+        rgba(249, 168, 212, 0.72),
+        rgba(125, 211, 252, 0.78)
+      );
+      background-size: 260% 260%;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 280ms var(--ease-fluid);
+      animation: aura-shift 4.5s ease-in-out infinite;
+    }
+
+    .shell.is-active-ai::before {
+      opacity: 1;
+    }
+
+    .shell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(520px 140px at 50% -24px, rgba(167, 139, 250, 0.22), rgba(125, 211, 252, 0.08) 48%, transparent 72%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 300ms var(--ease-fluid);
+    }
+
+    .shell.is-active-ai::after {
+      opacity: 1;
+    }
+
+    /* Keep real UI above decorative pseudo-elements */
+    .topbar, .command-well, .presets-row, .output-card, .footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 28px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+      height: 100%;
+    }
+
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      box-shadow: var(--btn-primary-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .sep-dot {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .selection-meta {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .provider-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      margin-right: 2px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .provider-pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.72);
+    }
+
+    .win-btn, .icon-close {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-spring);
+    }
+
+    .win-btn:hover, .icon-close:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: var(--text-primary);
+      transform: scale(1.05);
+    }
+
+    .icon-close:hover {
+      background: rgba(244, 63, 94, 0.28);
+      border-color: rgba(251, 113, 133, 0.55);
+      color: #ffe4e6;
+    }
+
+    /* Spotlight glass command well */
+    .command-well {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--glass-well);
+      border: 1px solid var(--glass-rim-subtle);
+      border-radius: var(--radius-lg);
+      padding: 8px 10px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 2px 10px rgba(0, 0, 0, 0.18);
+      transition: border-color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast);
+      flex-shrink: 0;
+    }
+
+    .command-well:focus-within {
+      border-color: var(--glass-rim-focus);
+      background: rgba(12, 15, 22, 0.52);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 3px rgba(255, 255, 255, 0.06);
+    }
+
+    .mic-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-spring);
+    }
+
+    .mic-btn:hover:not(:disabled) {
+      background: var(--glass-card-hover);
+      border-color: var(--glass-rim);
+      transform: scale(1.05);
+    }
+
+    .mic-btn.active {
+      background: linear-gradient(135deg, rgba(125, 211, 252, 0.26), rgba(196, 181, 253, 0.26));
+      border-color: rgba(255, 255, 255, 0.42);
+      box-shadow: 0 0 16px rgba(167, 139, 250, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .command-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 15px;
+      font-weight: 400;
+      line-height: 1.4;
+      letter-spacing: -0.015em;
+      height: 22px;
+      max-height: 60px;
+      padding: 0;
+      margin: 0;
+      user-select: text;
+    }
+
+    .command-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .preview-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-spring);
+    }
+
+    .preview-trigger:hover:not(:disabled) {
+      background: var(--glass-card-hover);
+      border-color: var(--glass-rim);
+      transform: translateY(-0.5px);
+    }
+
+    /* Liquid Glass preset capsules */
+    .presets-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+
+    .preset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-spring);
+    }
+
+    .preset-chip:hover {
+      background: var(--glass-card-hover);
+      border-color: var(--glass-rim);
+      color: var(--text-primary);
+      transform: translateY(-0.5px);
+    }
+
+    .preset-chip.active {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.10));
+      border-color: var(--glass-rim-top);
+      color: var(--text-primary);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+
+    .preset-chip .kbd {
+      height: 15px;
+      min-width: 15px;
+      padding: 0 4px;
+      font-size: 9.5px;
+      color: var(--text-muted);
+      border-radius: 5px;
+    }
+
+    .preset-chip.active .kbd {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+
+    /* Output frosted glass card */
+    .output-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(12, 14, 21, 0.42);
+      border: 1px solid var(--glass-rim-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--glass-specular-soft);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      flex-shrink: 0;
+    }
+
+    /* Gliding spring-physics segmented pill control */
+    .segmented {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-control);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      gap: 2px;
+    }
+
+    .seg-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: 64px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.11));
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 2px 8px rgba(0, 0, 0, 0.24);
+      pointer-events: none;
+      transition: transform var(--t-spring), width var(--t-spring);
+      will-change: transform, width;
+    }
+
+    .seg-tab {
+      position: relative;
+      z-index: 1;
+      height: 24px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color var(--t-fast);
+      white-space: nowrap;
+    }
+
+    .seg-tab:hover {
+      color: var(--text-secondary);
+    }
+
+    .seg-tab.active {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .status-dot.ready { background: var(--ok); box-shadow: 0 0 8px rgba(52, 211, 153, 0.72); }
+    .status-dot.streaming { background: #c4b5fd; box-shadow: 0 0 10px rgba(196, 181, 253, 0.85); animation: pulse-dot 0.9s ease-in-out infinite; }
+    .status-dot.listening { background: #7dd3fc; box-shadow: 0 0 10px rgba(125, 211, 252, 0.85); animation: pulse-dot 0.8s ease-in-out infinite; }
+    .status-dot.error { background: var(--err); box-shadow: 0 0 8px rgba(251, 113, 133, 0.72); }
+
+    .diff-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 4px;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+    }
+
+    .diff-add { color: var(--ok-text); }
+    .diff-rem { color: var(--err-text); }
+
+    .card-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 15px 16px;
+      user-select: text;
+    }
+
+    .text-content {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.62;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      letter-spacing: -0.005em;
+    }
+
+    .text-content.is-muted {
+      color: var(--text-secondary);
+    }
+
+    .text-content.is-diff {
+      line-height: 1.85;
+    }
+
+    .stream-caret {
+      display: inline-block;
+      width: 2px;
+      height: 15px;
+      margin-left: 2px;
+      vertical-align: -2px;
+      background: linear-gradient(180deg, #e0f2fe, #ddd6fe);
+      border-radius: 2px;
+      animation: blink-caret 0.85s steps(1) infinite;
+    }
+
+    .shimmer-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      padding-top: 6px;
+    }
+
+    .shimmer-line {
+      height: 11px;
+      border-radius: 99px;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.06) 0%,
+        rgba(196, 181, 253, 0.22) 50%,
+        rgba(255, 255, 255, 0.06) 100%
+      );
+      background-size: 220% 100%;
+      animation: shimmer 1.25s ease-in-out infinite;
+    }
+
+    /* Translucent listening orb */
+    .listening-banner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 13px;
+      text-align: center;
+    }
+
+    .listening-orb {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.26), rgba(167, 139, 250, 0.14) 55%, rgba(125, 211, 252, 0.08) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow:
+        0 0 28px rgba(167, 139, 250, 0.28),
+        0 0 46px rgba(125, 211, 252, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .listening-orb .waveform {
+      height: 24px;
+      gap: 3.5px;
+    }
+
+    .listening-orb .waveform span {
+      width: 2.6px;
+      animation-name: eq-wave-lg;
+    }
+
+    .listening-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .listening-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Word-level glass diff pills */
+    .diff-ins {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-radius: 5px;
+      padding: 1px 4px;
+      margin: 0 1px;
+      box-shadow: inset 0 1px 0 rgba(134, 239, 172, 0.22);
+    }
+
+    .diff-del {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-radius: 5px;
+      padding: 1px 4px;
+      margin: 0 1px;
+      text-decoration: line-through;
+      text-decoration-color: rgba(253, 164, 175, 0.72);
+    }
+
+    .error-inline {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+      font-size: 12px;
+    }
+
+    /* Capsule footer */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .footer-left, .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-spring);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--glass-card);
+      color: var(--text-primary);
+      border-color: var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
+    }
+
+    .btn-secondary {
+      background: var(--glass-card);
+      color: var(--text-primary);
+      border: 1px solid var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--glass-card-hover);
+      border-color: var(--glass-rim);
+    }
+
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: var(--btn-primary-glow);
+      font-weight: 600;
+      padding: 0 16px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-0.5px);
+      box-shadow: 0 4px 18px rgba(255, 255, 255, 0.28), inset 0 1px 0 #ffffff;
+    }
+
+    .btn-primary .kbd {
+      background: rgba(11, 13, 20, 0.09);
+      border-color: rgba(11, 13, 20, 0.16);
+      box-shadow: none;
+      color: #111827;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <div class="topbar">
+      <div class="brand pywebview-drag-region">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
+          </svg>
+        </div>
+        <span class="brand-title">Clipboard AI</span>
+        <span class="sep-dot"></span>
+        <span class="selection-meta" id="selection-meta">0 chars selected</span>
+      </div>
+      <div class="topbar-right">
+        <span class="provider-pill" id="provider-pill">Gemini</span>
+        <button class="win-btn" type="button" id="btn-settings" title="Open Settings" aria-label="Open Settings">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.26 1.3.73 1.77.47.47 1.11.73 1.77.73H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+        <button class="win-btn" type="button" id="btn-minimize" title="Minimize" aria-label="Minimize">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M5 12h14" />
+          </svg>
+        </button>
+        <button class="icon-close" type="button" id="btn-close" title="Close (Esc)" aria-label="Close">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="command-well" id="command-well">
+      <button class="mic-btn" id="btn-mic" title="Toggle voice input (Ctrl+L)" aria-label="Toggle voice input">
+        <svg id="mic-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="12" rx="3" />
+          <path d="M5 10a7 7 0 0 0 14 0M12 17v4M9 21h6" />
+        </svg>
+        <span class="waveform" id="mic-wave" style="display:none;">
+          <span></span><span></span><span></span><span></span><span></span>
+        </span>
+      </button>
+      <textarea
+        class="command-input"
+        id="command-input"
+        rows="1"
+        placeholder="Ask AI to refine selection, speak a command, or pick a preset..."
+        autofocus
+      ></textarea>
+      <button class="preview-trigger" id="btn-preview" title="Generate live preview">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 3 19 12 5 21 5 3" />
+        </svg>
+        <span>Preview</span>
+      </button>
+    </div>
+
+    <div class="presets-row" id="presets-row"></div>
+
+    <div class="output-card">
+      <div class="card-header">
+        <div class="segmented" id="segmented-tabs" role="tablist">
+          <span class="seg-thumb" id="seg-thumb"></span>
+          <button class="seg-tab active" data-tab="preview" role="tab">Preview</button>
+          <button class="seg-tab" data-tab="diff" role="tab">Diff</button>
+          <button class="seg-tab" data-tab="original" role="tab">Original</button>
+        </div>
+        <div class="status-pill">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">Ready</span>
+          <span class="diff-badge" id="diff-badge" style="display:none;"></span>
+        </div>
+      </div>
+      <div class="card-body" id="card-body"></div>
+    </div>
+
+    <div class="footer">
+      <div class="footer-left">
+        <button class="btn btn-ghost" id="btn-listen">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="12" rx="3" />
+            <path d="M5 10a7 7 0 0 0 14 0M12 17v4" />
+          </svg>
+          <span id="listen-label">Listen</span>
+          <span class="kbd">^L</span>
+        </button>
+        <button class="btn btn-ghost" id="btn-retry">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Retry</span>
+          <span class="kbd">^R</span>
+        </button>
+      </div>
+      <div class="footer-right">
+        <button class="btn btn-ghost" id="btn-cancel">
+          <span>Cancel</span>
+          <span class="kbd">Esc</span>
+        </button>
+        <button class="btn btn-secondary" id="btn-copy">
+          <span>Copy</span>
+        </button>
+        <button class="btn btn-primary" id="btn-replace">
+          <span>Replace</span>
+          <span class="kbd">↵</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      let currentTab = "preview";
+      let lastState = null;
+
+      const els = {
+        shell: document.getElementById("shell"),
+        selectionMeta: document.getElementById("selection-meta"),
+        providerPill: document.getElementById("provider-pill"),
+        commandWell: document.getElementById("command-well"),
+        commandInput: document.getElementById("command-input"),
+        micBtn: document.getElementById("btn-mic"),
+        micSvg: document.getElementById("mic-svg"),
+        micWave: document.getElementById("mic-wave"),
+        btnPreview: document.getElementById("btn-preview"),
+        presetsRow: document.getElementById("presets-row"),
+        segThumb: document.getElementById("seg-thumb"),
+        statusDot: document.getElementById("status-dot"),
+        statusText: document.getElementById("status-text"),
+        diffBadge: document.getElementById("diff-badge"),
+        cardBody: document.getElementById("card-body"),
+        btnListen: document.getElementById("btn-listen"),
+        listenLabel: document.getElementById("listen-label"),
+        btnRetry: document.getElementById("btn-retry"),
+        btnCancel: document.getElementById("btn-cancel"),
+        btnCopy: document.getElementById("btn-copy"),
+        btnReplace: document.getElementById("btn-replace"),
+        btnSettings: document.getElementById("btn-settings"),
+        btnMinimize: document.getElementById("btn-minimize"),
+        btnClose: document.getElementById("btn-close"),
+      };
+
+      function apiCall(method, ...args) {
+        if (window.pywebview && window.pywebview.api && typeof window.pywebview.api[method] === "function") {
+          return window.pywebview.api[method](...args);
+        }
+        return Promise.resolve(null);
+      }
+
+      function clearNode(node) {
+        while (node.firstChild) {
+          node.removeChild(node.firstChild);
+        }
+      }
+
+      function updateSegThumb() {
+        const activeBtn = document.querySelector(".seg-tab.active");
+        if (!activeBtn || !els.segThumb) return;
+        const offsetX = activeBtn.offsetLeft - 3;
+        els.segThumb.style.width = String(activeBtn.offsetWidth) + "px";
+        els.segThumb.style.transform = "translateX(" + String(offsetX) + "px)";
+      }
+
+      function renderPresets(state) {
+        clearNode(els.presetsRow);
+        (state.presets || []).forEach((preset) => {
+          const btn = document.createElement("button");
+          btn.className = "preset-chip" + (state.active_preset_id === preset.id ? " active" : "");
+          btn.type = "button";
+          const label = document.createElement("span");
+          label.textContent = preset.label;
+          btn.appendChild(label);
+          if (preset.shortcut_index != null) {
+            const kbd = document.createElement("span");
+            kbd.className = "kbd";
+            kbd.textContent = "Alt+" + String(preset.shortcut_index);
+            btn.appendChild(kbd);
+          }
+          btn.addEventListener("click", () => apiCall("select_preset", preset.id));
+          els.presetsRow.appendChild(btn);
+        });
+      }
+
+      function renderStatus(state) {
+        els.statusDot.className = "status-dot";
+        els.diffBadge.style.display = "none";
+        clearNode(els.diffBadge);
+
+        if (state.error) {
+          els.statusDot.classList.add("error");
+          els.statusText.textContent = "Action needed";
+          return;
+        }
+        if (state.is_listening) {
+          els.statusDot.classList.add("listening");
+          els.statusText.textContent = "Listening — speak command";
+          return;
+        }
+        if (state.phase === "streaming") {
+          els.statusDot.classList.add("streaming");
+          els.statusText.textContent = "Streaming refinement…";
+          return;
+        }
+        if (state.phase === "preview" && state.preview_text) {
+          els.statusDot.classList.add("ready");
+          els.statusText.textContent = "Preview ready";
+          if (state.diff_stats) {
+            const addSpan = document.createElement("span");
+            addSpan.className = "diff-add";
+            addSpan.textContent = "+" + String(state.diff_stats.added_words);
+            const remSpan = document.createElement("span");
+            remSpan.className = "diff-rem";
+            remSpan.textContent = "−" + String(state.diff_stats.removed_words);
+            els.diffBadge.appendChild(addSpan);
+            els.diffBadge.appendChild(remSpan);
+            els.diffBadge.style.display = "inline-flex";
+          }
+          return;
+        }
+        els.statusText.textContent = "Pick a preset or type a command";
+      }
+
+      function renderBody(state) {
+        clearNode(els.cardBody);
+
+        if (state.is_listening) {
+          const wrap = document.createElement("div");
+          wrap.className = "listening-banner";
+
+          const orb = document.createElement("div");
+          orb.className = "listening-orb";
+          const wave = document.createElement("div");
+          wave.className = "waveform";
+          for (let i = 0; i < 5; i += 1) {
+            wave.appendChild(document.createElement("span"));
+          }
+          orb.appendChild(wave);
+
+          const title = document.createElement("div");
+          title.className = "listening-title";
+          title.textContent = "Listening to your command…";
+
+          const sub = document.createElement("div");
+          sub.className = "listening-sub";
+          sub.textContent = "Stops automatically after silence, or press Ctrl+L";
+
+          wrap.appendChild(orb);
+          wrap.appendChild(title);
+          wrap.appendChild(sub);
+          els.cardBody.appendChild(wrap);
+          return;
+        }
+
+        if (currentTab === "original") {
+          const pre = document.createElement("div");
+          pre.className = "text-content is-muted";
+          pre.textContent = state.selected_text || "";
+          els.cardBody.appendChild(pre);
+          return;
+        }
+
+        if (currentTab === "diff") {
+          if (state.phase === "preview" && Array.isArray(state.diff_segments) && state.diff_segments.length > 0) {
+            const container = document.createElement("div");
+            container.className = "text-content is-diff";
+            state.diff_segments.forEach((seg) => {
+              if (seg.kind === "equal") {
+                container.appendChild(document.createTextNode(seg.text));
+              } else {
+                const span = document.createElement("span");
+                span.className = seg.kind === "insert" ? "diff-ins" : "diff-del";
+                span.textContent = seg.text;
+                container.appendChild(span);
+              }
+            });
+            els.cardBody.appendChild(container);
+          } else {
+            const empty = document.createElement("div");
+            empty.className = "text-content is-muted";
+            empty.textContent = "Run a preset or Preview to compare word-level additions and removals.";
+            els.cardBody.appendChild(empty);
+          }
+          return;
+        }
+
+        if (state.phase === "streaming" && !state.preview_text) {
+          const stack = document.createElement("div");
+          stack.className = "shimmer-stack";
+          ["94%", "82%", "64%"].forEach((w) => {
+            const bar = document.createElement("div");
+            bar.className = "shimmer-line";
+            bar.style.width = w;
+            stack.appendChild(bar);
+          });
+          els.cardBody.appendChild(stack);
+          return;
+        }
+
+        const out = document.createElement("div");
+        const hasPreview = Boolean(state.preview_text);
+        out.className = "text-content" + (hasPreview ? "" : " is-muted");
+        out.textContent = hasPreview ? state.preview_text : (state.selected_text || "");
+        if (state.phase === "streaming") {
+          const caret = document.createElement("span");
+          caret.className = "stream-caret";
+          out.appendChild(caret);
+        }
+        els.cardBody.appendChild(out);
+
+        if (state.error) {
+          const err = document.createElement("div");
+          err.className = "error-inline";
+          err.textContent = state.error;
+          els.cardBody.appendChild(err);
+        }
+      }
+
+      function applyState(state) {
+        if (!state) return;
+        lastState = state;
+
+        els.selectionMeta.textContent = String(state.selected_chars || 0) + " chars selected";
+        els.providerPill.textContent = state.provider_badge || "Gemini";
+
+        if (document.activeElement !== els.commandInput || els.commandInput.value !== (state.command || "")) {
+          if (state.command !== undefined && state.command !== els.commandInput.value) {
+            els.commandInput.value = state.command;
+          }
+        }
+
+        const listening = Boolean(state.is_listening);
+        const activeAi = listening || state.phase === "streaming";
+        els.shell.classList.toggle("is-active-ai", activeAi);
+        els.commandWell.classList.toggle("is-listening", listening);
+        els.micBtn.classList.toggle("active", listening);
+        els.micSvg.style.display = listening ? "none" : "block";
+        els.micWave.style.display = listening ? "inline-flex" : "none";
+        els.listenLabel.textContent = listening ? "Stop" : "Listen";
+
+        const hasVoice = Boolean(state.has_voice);
+        const hasStream = Boolean(state.has_stream);
+        els.micBtn.disabled = !hasVoice;
+        els.btnListen.disabled = !hasVoice;
+        els.btnPreview.disabled = !hasStream || state.phase === "streaming";
+        els.btnRetry.disabled = !hasStream || state.phase === "streaming";
+
+        document.querySelectorAll(".seg-tab").forEach((el) => {
+          el.classList.toggle("active", el.getAttribute("data-tab") === currentTab);
+        });
+        updateSegThumb();
+
+        renderPresets(state);
+        renderStatus(state);
+        renderBody(state);
+      }
+
+      function setTab(tabName) {
+        currentTab = tabName;
+        document.querySelectorAll(".seg-tab").forEach((el) => {
+          el.classList.toggle("active", el.getAttribute("data-tab") === currentTab);
+        });
+        updateSegThumb();
+        if (lastState) {
+          renderBody(lastState);
+        }
+      }
+
+      window.__clipboardAI = { applyState: applyState, setTab: setTab };
+
+      document.querySelectorAll(".seg-tab").forEach((btn) => {
+        btn.addEventListener("click", () => setTab(btn.getAttribute("data-tab") || "preview"));
+      });
+
+      els.commandInput.addEventListener("input", () => apiCall("set_command", els.commandInput.value));
+      els.commandInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          apiCall("accept", els.commandInput.value, false);
+        }
+      });
+
+      els.btnPreview.addEventListener("click", () => apiCall("run_preview", els.commandInput.value));
+      els.micBtn.addEventListener("click", () => apiCall("toggle_voice"));
+      els.btnListen.addEventListener("click", () => apiCall("toggle_voice"));
+      els.btnRetry.addEventListener("click", () => apiCall("retry"));
+      els.btnCancel.addEventListener("click", () => apiCall("cancel"));
+      els.btnSettings.addEventListener("click", () => apiCall("open_settings"));
+      els.btnMinimize.addEventListener("click", () => apiCall("minimize"));
+      els.btnClose.addEventListener("click", () => apiCall("cancel"));
+      els.btnCopy.addEventListener("click", () => apiCall("accept", els.commandInput.value, true));
+      els.btnReplace.addEventListener("click", () => apiCall("accept", els.commandInput.value, false));
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          apiCall("cancel");
+          return;
+        }
+        if (event.altKey && !event.ctrlKey && !event.metaKey) {
+          const idx = Number(event.key);
+          if (idx >= 1 && idx <= 9 && lastState && Array.isArray(lastState.presets)) {
+            const match = lastState.presets.find((p) => p.shortcut_index === idx);
+            if (match) {
+              event.preventDefault();
+              apiCall("select_preset", match.id);
+              return;
+            }
+          }
+        }
+        if (event.ctrlKey && !event.altKey) {
+          const lower = event.key.toLowerCase();
+          if (lower === "l") {
+            event.preventDefault();
+            apiCall("toggle_voice");
+          } else if (lower === "r") {
+            event.preventDefault();
+            apiCall("retry");
+          } else if (lower === "1") {
+            event.preventDefault();
+            setTab("preview");
+          } else if (lower === "2") {
+            event.preventDefault();
+            setTab("diff");
+          } else if (lower === "3") {
+            event.preventDefault();
+            setTab("original");
+          } else if (event.shiftKey && lower === "c") {
+            event.preventDefault();
+            apiCall("accept", els.commandInput.value, true);
+          }
+        }
+      });
+
+      function initWhenReady() {
+        requestAnimationFrame(updateSegThumb);
+        if (window.pywebview && window.pywebview.api) {
+          apiCall("ready");
+          setTimeout(() => els.commandInput.focus(), 60);
+        }
+      }
+
+      window.addEventListener("resize", updateSegThumb);
+      window.addEventListener("pywebviewready", initWhenReady);
+      initWhenReady();
+    })();
+  </script>
+</body>
+</html>

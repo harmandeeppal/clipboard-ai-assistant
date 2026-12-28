@@ -16,7 +16,7 @@ def _valid_values(**overrides: object) -> SettingsFormValues:
         "ollama_base_url": "http://127.0.0.1:11434",
         "ollama_model": "mistral",
         "whisper_model_size": "small.en",
-        "hotkey_dictate": "ctrl+alt+space",
+        "hotkey_dictate": "ctrl+alt+d",
         "hotkey_refine_voice": "ctrl+alt+right",
         "hotkey_refine_popup": "ctrl+alt+p",
         "silence_timeout_s": "0.6",

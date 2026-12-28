@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "clipboard-ai-assistant"
-version = "2.0.0"
+version = "2.1.0"
 description = "Voice- and hotkey-driven desktop clipboard AI assistant with modular providers and offline-testable workflows."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -27,6 +27,7 @@ desktop = [
     "keyring>=25.0.0",
     "pyperclip>=1.9.0",
     "pystray>=0.19.5",
+    "pywebview>=6.0",
     "Pillow>=10.4.0",
 ]
 all = [
@@ -48,10 +49,16 @@ package-dir = {"" = "src"}
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+clipboard_ai = ["ui/web/*.html", "ui/web/*.css", "ui/web/*.ico"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-ra"
+markers = [
+    "gui_e2e: Real Windows Edge WebView2 end-to-end GUI tests (offline mocks, no network).",
+]
 
 [tool.mypy]
 python_version = "3.12"
@@ -72,6 +79,8 @@ module = [
     "google.*",
     "faster_whisper",
     "customtkinter",
+    "webview",
+    "webview.*",
 ]
 ignore_missing_imports = true
 

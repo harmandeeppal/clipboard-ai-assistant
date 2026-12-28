@@ -8,12 +8,19 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 repo_root = Path(SPECPATH).resolve().parents[1]
 datas = [
     (str(repo_root / "config" / "default_config.json"), "config"),
+    (str(repo_root / "src" / "clipboard_ai" / "ui" / "web"), "clipboard_ai/ui/web"),
     *collect_data_files("customtkinter"),
+    *collect_data_files("webview"),
 ]
 hiddenimports = [
     "pystray._win32",
     "keyring.backends.Windows",
     "PIL._tkinter_finder",
+    "webview",
+    "webview.platforms.edgechromium",
+    "webview.platforms.winforms",
+    "clr_loader",
+    "pythonnet",
     *collect_submodules("customtkinter"),
 ]
 
@@ -42,7 +49,8 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
-    console=True,
+    console=False,
+    icon=str(repo_root / "src" / "clipboard_ai" / "ui" / "web" / "app_icon.ico"),
 )
 
 coll = COLLECT(

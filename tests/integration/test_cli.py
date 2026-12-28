@@ -32,3 +32,30 @@ def test_cli_refine_text_requires_command(capsys):
     err = capsys.readouterr().err
     assert code == 2
     assert "--command is required" in err
+
+
+def test_launcher_replaces_none_stdio_streams(monkeypatch):
+    import sys
+    from importlib import util
+    from pathlib import Path
+
+    launch_path = Path(__file__).resolve().parents[2] / "launch.py"
+    spec = util.spec_from_file_location("clipboard_ai_launch_test", launch_path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    module._ensure_standard_streams()
+    try:
+        assert sys.stdout is not None
+        assert sys.stderr is not None
+        sys.stdout.write("ok")
+        sys.stderr.write("ok")
+    finally:
+        if sys.stdout is not None:
+            sys.stdout.close()
+        if sys.stderr is not None:
+            sys.stderr.close()

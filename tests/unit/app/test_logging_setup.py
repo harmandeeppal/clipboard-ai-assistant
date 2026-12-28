@@ -55,3 +55,44 @@ def test_bind_action_context_propagates_session_id_in_worker_thread():
     thread.start()
     thread.join(timeout=2.0)
     assert seen == {"session_id": "worker-sess", "action_id": "act-worker"}
+
+
+def test_configure_logging_handles_none_stderr_in_windowless_mode(monkeypatch):
+    import sys
+
+    from clipboard_ai.app.logging_setup import configure_logging
+
+    root = logging.getLogger()
+    previous_handlers = list(root.handlers)
+    previous_level = root.level
+    try:
+        monkeypatch.setattr(sys, "stderr", None)
+        configure_logging("INFO", secrets=("dummy-secret-val",))
+        assert len(root.handlers) == 1
+        assert isinstance(root.handlers[0], logging.NullHandler)
+        logging.getLogger(__name__).info("safe in windowless mode")
+    finally:
+        root.handlers[:] = previous_handlers
+        root.setLevel(previous_level)
+
+
+def test_configure_logging_redacts_secrets_in_rotating_file(tmp_path):
+    from clipboard_ai.app.logging_setup import configure_logging
+
+    log_file = tmp_path / "logs" / "app.log"
+    placeholder_val = "super-private-token-42"
+    root = logging.getLogger()
+    previous_handlers = list(root.handlers)
+    previous_level = root.level
+    try:
+        configure_logging("INFO", secrets=(placeholder_val,), log_file=log_file)
+        logging.getLogger(__name__).info("loaded key=%s", placeholder_val)
+        for handler in root.handlers:
+            handler.flush()
+            handler.close()
+        text = log_file.read_text(encoding="utf-8")
+        assert placeholder_val not in text
+        assert "[REDACTED]" in text
+    finally:
+        root.handlers[:] = previous_handlers
+        root.setLevel(previous_level)

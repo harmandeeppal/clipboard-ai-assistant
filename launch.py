@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -12,7 +13,16 @@ def _ensure_src_on_path() -> None:
         sys.path.insert(0, str(src_dir))
 
 
+def _ensure_standard_streams() -> None:
+    """Replace ``None`` stdio streams with ``os.devnull`` in windowless GUI builds."""
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115 - kept open for process lifetime
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115 - kept open for process lifetime
+
+
 if __name__ == "__main__":
+    _ensure_standard_streams()
     _ensure_src_on_path()
     try:
         from clipboard_ai.app.cli import main

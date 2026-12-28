@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;" />
+  <title>Clipboard AI Status HUD</title>
+  <style>
+    /*__INLINE_TOKENS_CSS__*/
+
+    html, body {
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .pill {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      height: 100%;
+      padding: 0 14px 0 14px;
+      border-radius: var(--radius-pill);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 45%, rgba(255, 255, 255, 0.02) 100%),
+        rgba(18, 21, 29, 0.78);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.42),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .pill.is-active::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.5px;
+      background: linear-gradient(120deg, rgba(125, 211, 252, 0.8), rgba(196, 181, 253, 0.8), rgba(249, 168, 212, 0.74), rgba(125, 211, 252, 0.8));
+      background-size: 240% 240%;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: aura-shift 3.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .glyph {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.78);
+    }
+
+    .dot.error {
+      background: var(--err);
+      box-shadow: 0 0 10px rgba(251, 113, 133, 0.78);
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-top-color: #ffffff;
+      animation: spin 0.72s linear infinite;
+    }
+
+    .pause-bars {
+      display: inline-flex;
+      gap: 3px;
+      align-items: center;
+    }
+
+    .pause-bars span {
+      width: 2.5px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--text-secondary);
+    }
+
+    .msg {
+      flex: 1;
+      min-width: 0;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tag {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+      padding: 2.5px 7px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="pill" id="pill">
+    <span class="glyph" id="glyph">
+      <span class="dot"></span>
+    </span>
+    <span class="msg" id="msg">Ready</span>
+    <span class="tag">AI</span>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const pill = document.getElementById("pill");
+      const glyph = document.getElementById("glyph");
+      const msg = document.getElementById("msg");
+
+      function clearNode(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+      }
+
+      function update(data) {
+        if (!data) return;
+        const state = String(data.state || "ready");
+        const message = String(data.message || "Ready");
+        msg.textContent = message;
+        pill.classList.toggle("is-active", state === "listening" || state === "processing");
+
+        clearNode(glyph);
+        if (state === "listening") {
+          const wave = document.createElement("span");
+          wave.className = "waveform";
+          for (let i = 0; i < 4; i += 1) {
+            wave.appendChild(document.createElement("span"));
+          }
+          glyph.appendChild(wave);
+        } else if (state === "processing") {
+          const spin = document.createElement("span");
+          spin.className = "spinner";
+          glyph.appendChild(spin);
+        } else if (state === "paused") {
+          const bars = document.createElement("span");
+          bars.className = "pause-bars";
+          bars.appendChild(document.createElement("span"));
+          bars.appendChild(document.createElement("span"));
+          glyph.appendChild(bars);
+        } else if (state === "error") {
+          const dot = document.createElement("span");
+          dot.className = "dot error";
+          glyph.appendChild(dot);
+        } else {
+          const dot = document.createElement("span");
+          dot.className = "dot";
+          glyph.appendChild(dot);
+        }
+      }
+
+      window.__clipboardHUD = { update: update };
+    })();
+  </script>
+</body>
+</html>

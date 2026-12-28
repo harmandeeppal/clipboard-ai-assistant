@@ -133,3 +133,23 @@ def test_default_config_path_uses_meipass_when_frozen(tmp_path: Path, monkeypatc
     bundled.write_text("{}", encoding="utf-8")
     monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
     assert default_config_path() == bundled
+
+
+def test_keyring_precedes_env_when_both_exist(monkeypatch: pytest.MonkeyPatch):
+    from clipboard_ai.config import secrets as secrets_mod
+
+    monkeypatch.setenv("GEMINI_API_KEY", "env-fallback-key")
+    monkeypatch.setattr(secrets_mod.KeyringSecretStore, "get_secret", lambda _self, _key: "keyring-primary-key")
+    cfg = load_config()
+    assert cfg.gemini.api_key == "keyring-primary-key"
+
+
+def test_audio_input_device_index_validation(tmp_path: Path):
+    raw = _valid_raw_config()
+    raw["audio"]["input_device_index"] = 3
+    cfg = load_config(_write_config(tmp_path, raw), environ={})
+    assert cfg.audio.input_device_index == 3
+
+    raw["audio"]["input_device_index"] = -1
+    with pytest.raises(ConfigError, match="input_device_index"):
+        load_config(_write_config(tmp_path, raw), environ={})
