@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import TYPE_CHECKING
@@ -86,14 +87,19 @@ class SecretRedactingFilter(logging.Filter):
 def configure_logging(level: str = "INFO", *, secrets: Sequence[str] = ()) -> None:
     """Configure root logging with correlation IDs and secret scrubbing."""
     numeric_level = getattr(logging, level.upper(), logging.INFO)
-    handler = logging.StreamHandler()
-    handler.setFormatter(
-        logging.Formatter(
-            "%(asctime)s %(levelname)s [session=%(session_id)s action=%(action_id)s] %(name)s: %(message)s"
+    handler: logging.Handler
+    if sys.stderr is None:
+        # Windowless Windows GUI builds (console=False) set sys.stderr to None.
+        handler = logging.NullHandler()
+    else:
+        handler = logging.StreamHandler()
+        handler.setFormatter(
+            logging.Formatter(
+                "%(asctime)s %(levelname)s [session=%(session_id)s action=%(action_id)s] %(name)s: %(message)s"
+            )
         )
-    )
-    handler.addFilter(ContextFilter())
-    handler.addFilter(SecretRedactingFilter(secrets=secrets))
+        handler.addFilter(ContextFilter())
+        handler.addFilter(SecretRedactingFilter(secrets=secrets))
 
     root = logging.getLogger()
     root.handlers.clear()

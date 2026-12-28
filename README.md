@@ -59,8 +59,10 @@ See [docs/architecture/architecture.md](docs/architecture/architecture.md) and A
 
 ## Quickstart
 
-### Option A: Download Standalone Windows Executable (No Python Needed)
-Download `ClipboardAIAssistant-windows-x64.zip` (and verify with `SHA256SUMS.txt`) from the [Releases](https://github.com/harmandeeppal/clipboard-ai-assistant/releases) page, extract it, run `ClipboardAIAssistant.exe --settings` to enter your Gemini API key (stored in Windows Credential Manager), and launch `ClipboardAIAssistant.exe`.
+### Option A: Install on Windows (No Python Needed)
+Download **`ClipboardAIAssistant-Setup.exe`** (recommended — includes Start Menu/Desktop shortcuts and clean Uninstall) or the portable **`ClipboardAIAssistant-windows-x64.zip`** (and verify with `SHA256SUMS.txt`) from the [Releases](https://github.com/harmandeeppal/clipboard-ai-assistant/releases) page. Run the installer, launch **Clipboard AI Assistant**, open **Providers** to enter your Gemini API key (stored in Windows Credential Manager), and you're ready to go.
+
+*(Unsigned builds show a standard Windows SmartScreen prompt on first launch — click **More info → Run anyway**.)*
 
 ### Option B: Run from Source
 
