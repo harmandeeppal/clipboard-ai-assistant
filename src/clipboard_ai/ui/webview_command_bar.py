@@ -62,6 +62,8 @@ class CommandBarBridge:
         stream_preview: Callable[[str], Iterator[str]] | None,
         emit_js: Callable[[str], None],
         on_finish: Callable[[PopupSubmission], None],
+        on_minimize: Callable[[], None] | None = None,
+        on_open_settings: Callable[[], None] | None = None,
     ) -> None:
         self._selected_text = selected_text
         self._provider_badge = provider_badge
@@ -70,6 +72,8 @@ class CommandBarBridge:
         self._stream_preview = stream_preview
         self._emit_js = emit_js
         self._on_finish = on_finish
+        self._on_minimize = on_minimize
+        self._on_open_settings = on_open_settings
         self._state = CommandBarState(
             selected_text=selected_text,
             auto_listen=auto_listen and transcribe_once is not None,
@@ -249,6 +253,17 @@ class CommandBarBridge:
     def cancel(self) -> None:
         """Cancel the command bar and halt any active voice capture."""
         self._finish_once(self._state.cancel())
+
+    def minimize(self) -> None:
+        """Minimize the command bar window."""
+        if self._on_minimize is not None:
+            self._on_minimize()
+
+    def open_settings(self) -> None:
+        """Close the command bar cleanly and switch focus to the Settings Studio."""
+        self._finish_once(self._state.cancel())
+        if self._on_open_settings is not None:
+            self._on_open_settings()
 
 
 class WebViewCommandPopup:

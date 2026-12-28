@@ -92,6 +92,15 @@ class SettingsBridge:
         config_path: Path | None,
         on_close: Callable[[bool], None],
         on_minimize: Callable[[], None] | None = None,
+        unified_mode: bool = False,
+        get_config: Callable[[], AppConfig] | None = None,
+        get_app_status: Callable[[], dict[str, Any]] | None = None,
+        on_saved: Callable[[AppConfig], dict[str, Any] | None] | None = None,
+        on_toggle_pause: Callable[[], bool] | None = None,
+        on_open_command_bar: Callable[[], None] | None = None,
+        on_undo: Callable[[], None] | None = None,
+        on_refine_scratchpad: Callable[[str, str], dict[str, Any]] | None = None,
+        on_quit: Callable[[], None] | None = None,
     ) -> None:
         self._config = config
         self._secret_store = secret_store
@@ -102,33 +111,52 @@ class SettingsBridge:
         )
         self._on_close = on_close
         self._on_minimize = on_minimize
+        self._unified_mode = unified_mode
+        self._get_config = get_config
+        self._get_app_status = get_app_status
+        self._on_saved = on_saved
+        self._on_toggle_pause = on_toggle_pause
+        self._on_open_command_bar = on_open_command_bar
+        self._on_undo = on_undo
+        self._on_refine_scratchpad = on_refine_scratchpad
+        self._on_quit = on_quit
+
+    def _active_config(self) -> AppConfig:
+        if self._get_config is not None:
+            return self._get_config()
+        return self._config
 
     def get_initial_state(self) -> dict[str, Any]:
         """Return sanitized settings payload for rendering in the WebView."""
-        return build_sanitized_settings_state(self._config, self._secret_store)
+        current_cfg = self._active_config()
+        self._config = current_cfg
+        payload = build_sanitized_settings_state(current_cfg, self._secret_store)
+        payload["unified_mode"] = self._unified_mode
+        payload["app_status"] = self._get_app_status() if self._get_app_status is not None else None
+        return payload
 
     def fetch_gemini_models(self, api_key_override: str = "") -> dict[str, Any]:
         """Fetch available Gemini ``generateContent`` models using header auth."""
+        cfg = self._active_config()
         effective_key = (
-            api_key_override.strip()
-            or self._secret_store.get_secret(self._config.gemini.api_key_env)
-            or self._config.gemini.api_key
+            api_key_override.strip() or self._secret_store.get_secret(cfg.gemini.api_key_env) or cfg.gemini.api_key
         )
         try:
             models, source = list_gemini_models(
-                base_url=self._config.gemini.base_url,
+                base_url=cfg.gemini.base_url,
                 api_key=effective_key,
             )
         except ClipboardAIError:
             models, source = list(DEFAULT_GEMINI_MODELS), "fallback"
         return {
-            "models": _ensure_model_included(models, self._config.gemini.model),
+            "models": _ensure_model_included(models, cfg.gemini.model),
             "source": source,
         }
 
     def fetch_ollama_models(self, base_url_override: str = "") -> dict[str, Any]:
         """Detect locally installed Ollama models from ``GET /api/tags``."""
-        target = base_url_override.strip() or self._config.ollama.base_url
+        cfg = self._active_config()
+        target = base_url_override.strip() or cfg.ollama.base_url
         try:
             models, source = list_ollama_models(base_url=target)
         except ClipboardAIError:
@@ -145,32 +173,64 @@ class SettingsBridge:
 
     def save(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Validate and persist updated preferences and keyring secret changes."""
+        cfg = self._active_config()
         raw_max_dur = payload.get("max_duration_s")
         values = SettingsFormValues(
-            llm_provider=str(payload.get("llm_provider", self._config.llm_provider)),
-            stt_provider=str(payload.get("stt_provider", self._config.stt_provider)),
-            gemini_model=str(payload.get("gemini_model", self._config.gemini.model)),
-            ollama_base_url=str(payload.get("ollama_base_url", self._config.ollama.base_url)),
-            ollama_model=str(payload.get("ollama_model", self._config.ollama.model)),
-            whisper_model_size=str(payload.get("whisper_model_size", self._config.whisper.model_size)),
-            hotkey_dictate=str(payload.get("hotkey_dictate", self._config.hotkeys.dictate)),
-            hotkey_refine_voice=str(payload.get("hotkey_refine_voice", self._config.hotkeys.refine_voice)),
-            hotkey_refine_popup=str(payload.get("hotkey_refine_popup", self._config.hotkeys.refine_popup)),
-            silence_timeout_s=str(payload.get("silence_timeout_s", self._config.audio.silence_timeout_s)),
+            llm_provider=str(payload.get("llm_provider", cfg.llm_provider)),
+            stt_provider=str(payload.get("stt_provider", cfg.stt_provider)),
+            gemini_model=str(payload.get("gemini_model", cfg.gemini.model)),
+            ollama_base_url=str(payload.get("ollama_base_url", cfg.ollama.base_url)),
+            ollama_model=str(payload.get("ollama_model", cfg.ollama.model)),
+            whisper_model_size=str(payload.get("whisper_model_size", cfg.whisper.model_size)),
+            hotkey_dictate=str(payload.get("hotkey_dictate", cfg.hotkeys.dictate)),
+            hotkey_refine_voice=str(payload.get("hotkey_refine_voice", cfg.hotkeys.refine_voice)),
+            hotkey_refine_popup=str(payload.get("hotkey_refine_popup", cfg.hotkeys.refine_popup)),
+            silence_timeout_s=str(payload.get("silence_timeout_s", cfg.audio.silence_timeout_s)),
             max_duration_s=str(raw_max_dur) if raw_max_dur is not None else None,
             new_gemini_api_key=str(payload.get("new_gemini_api_key", "")),
             clear_gemini_api_key=bool(payload.get("clear_gemini_api_key", False)),
         )
         try:
-            self._controller.save(values)
+            updated_cfg = self._controller.save(values)
         except ClipboardAIError as exc:
             return {"ok": False, "error": str(exc)}
+        self._config = updated_cfg
+        if self._unified_mode:
+            if self._on_saved is not None:
+                self._on_saved(updated_cfg)
+            return {"ok": True, "reloaded": True, "state": self.get_initial_state()}
         self._on_close(True)
         return {"ok": True}
 
     def cancel(self) -> None:
-        """Close the Settings Studio without persisting changes."""
+        """Close (or hide to tray in unified mode) without persisting changes."""
         self._on_close(False)
+
+    def toggle_pause(self) -> dict[str, Any]:
+        """Toggle assistant pause state from the Home dashboard."""
+        paused = self._on_toggle_pause() if self._on_toggle_pause is not None else False
+        return {"ok": True, "paused": paused, "state": self.get_initial_state()}
+
+    def open_command_bar(self) -> None:
+        """Open the Spotlight command bar from the Home dashboard."""
+        if self._on_open_command_bar is not None:
+            self._on_open_command_bar()
+
+    def undo_last(self) -> None:
+        """Undo the most recent clipboard replacement from the Home dashboard."""
+        if self._on_undo is not None:
+            self._on_undo()
+
+    def refine_scratchpad(self, text: str, command: str) -> dict[str, Any]:
+        """Run an in-memory AI test refinement on the Home dashboard."""
+        if self._on_refine_scratchpad is None:
+            return {"ok": False, "error": "Live assistant is not active in standalone settings mode."}
+        return self._on_refine_scratchpad(str(text), str(command))
+
+    def quit_app(self) -> None:
+        """Terminate the entire desktop assistant cleanly."""
+        if self._on_quit is not None:
+            self._on_quit()
 
 
 class _Destroyable(Protocol):
@@ -216,10 +276,17 @@ def open_webview_settings_dialog(
 
     def on_minimize() -> None:
         if window_holder:
-            try:
-                window_holder[0].minimize()
-            except Exception:
-                logger.debug("Ignoring WebView minimize error.", exc_info=True)
+            win = window_holder[0]
+
+            def _do_min() -> None:
+                try:
+                    win.minimize()
+                except Exception:
+                    logger.debug("Ignoring WebView minimize error.", exc_info=True)
+
+            timer = threading.Timer(0.025, _do_min)
+            timer.daemon = True
+            timer.start()
 
     bridge = SettingsBridge(
         config=config,

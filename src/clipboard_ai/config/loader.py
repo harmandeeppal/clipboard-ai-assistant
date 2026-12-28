@@ -328,7 +328,7 @@ def load_config(
         else:
             load_dotenv(override=False)
         env: Mapping[str, str] = os.environ
-        active_secrets: SecretStore = secret_store or ChainedSecretStore(EnvSecretStore(env), KeyringSecretStore())
+        active_secrets: SecretStore = secret_store or ChainedSecretStore(KeyringSecretStore(), EnvSecretStore(env))
     else:
         env = environ
         active_secrets = secret_store or EnvSecretStore(env)
