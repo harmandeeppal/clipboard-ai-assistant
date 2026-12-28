@@ -56,6 +56,9 @@ clipboard_ai = ["ui/web/*.html", "ui/web/*.css", "ui/web/*.ico"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-ra"
+markers = [
+    "gui_e2e: Real Windows Edge WebView2 end-to-end GUI tests (offline mocks, no network).",
+]
 
 [tool.mypy]
 python_version = "3.12"

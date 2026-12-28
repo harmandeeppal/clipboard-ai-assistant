@@ -34,21 +34,6 @@ class HotkeyRegistrar(Protocol):
         """Remove all registered hotkey bindings."""
 
 
-def _default_assistant_builder(
-    config: AppConfig,
-    status_sink: StatusSink,
-    provider_override: str | None,
-    stt_provider_override: str | None,
-) -> ClipboardAssistant:
-    return build_live_assistant(
-        config,
-        status_sink=status_sink,
-        require_stt=True,
-        provider_override=provider_override,
-        stt_provider_override=stt_provider_override,
-    )
-
-
 class LiveAppController:
     """Owns active ``AppConfig``, ``ClipboardAssistant``, and global hotkeys.
 
