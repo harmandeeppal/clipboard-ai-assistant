@@ -50,7 +50,7 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-clipboard_ai = ["ui/web/*.html", "ui/web/*.css"]
+clipboard_ai = ["ui/web/*.html", "ui/web/*.css", "ui/web/*.ico"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

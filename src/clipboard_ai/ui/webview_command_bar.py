@@ -13,8 +13,14 @@ from clipboard_ai.ui.command_bar_state import CommandBarPhase, CommandBarState
 from clipboard_ai.ui.diff import compute_diff_stats, compute_word_diff
 from clipboard_ai.ui.modern_popup import ModernCommandPopup
 from clipboard_ai.ui.presets import DEFAULT_PRESETS, PromptPreset
-from clipboard_ai.ui.web_assets import load_web_document
-from clipboard_ai.ui.win32_window import apply_windows_chrome, get_primary_screen_size, get_window_hwnd, is_windows
+from clipboard_ai.ui.web_assets import app_icon_path, load_web_document
+from clipboard_ai.ui.win32_window import (
+    apply_windows_chrome,
+    get_primary_screen_size,
+    is_windows,
+    set_window_icon,
+    wait_for_window_hwnd,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
@@ -322,10 +328,17 @@ class WebViewCommandPopup:
             if not result_holder:
                 result_holder.append(submission)
             if window_holder:
-                try:
-                    window_holder[0].destroy()
-                except Exception:
-                    logger.debug("Ignoring WebView destroy error.", exc_info=True)
+                win = window_holder[0]
+
+                def _destroy() -> None:
+                    try:
+                        win.destroy()
+                    except Exception:
+                        logger.debug("Ignoring WebView destroy error.", exc_info=True)
+
+                timer = threading.Timer(0.025, _destroy)
+                timer.daemon = True
+                timer.start()
 
         bridge = CommandBarBridge(
             selected_text=selected_text,
@@ -359,10 +372,13 @@ class WebViewCommandPopup:
         )
         window_holder.append(window)
 
+        icon_file = app_icon_path()
+
         def on_started() -> None:
-            hwnd = get_window_hwnd(window)
+            hwnd = wait_for_window_hwnd(window, timeout_s=3.0)
             if hwnd is not None:
                 apply_windows_chrome(hwnd, rounded=True, dark=True, acrylic=True)
+                set_window_icon(hwnd, icon_file)
 
-        webview.start(func=on_started, gui="edgechromium")
+        webview.start(func=on_started, gui="edgechromium", icon=str(icon_file) if icon_file else None)
         return result_holder[0] if result_holder else PopupSubmission(command="", cancelled=True)

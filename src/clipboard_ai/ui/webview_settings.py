@@ -2,14 +2,29 @@
 
 from __future__ import annotations
 
+import importlib.util
 import logging
-from typing import TYPE_CHECKING, Any
+import threading
+from typing import TYPE_CHECKING, Any, Protocol
 
 from clipboard_ai.config.user_settings import default_user_settings_path
 from clipboard_ai.domain.errors import ClipboardAIError
+from clipboard_ai.providers.model_catalog import (
+    DEFAULT_GEMINI_MODELS,
+    ModelOption,
+    list_gemini_models,
+    list_ollama_models,
+    probe_voice_backend_status,
+)
 from clipboard_ai.ui.settings_dialog import SettingsFormController, SettingsFormValues
-from clipboard_ai.ui.web_assets import load_web_document
-from clipboard_ai.ui.win32_window import apply_windows_chrome, get_primary_screen_size, get_window_hwnd, is_windows
+from clipboard_ai.ui.web_assets import app_icon_path, load_web_document
+from clipboard_ai.ui.win32_window import (
+    apply_windows_chrome,
+    get_primary_screen_size,
+    is_windows,
+    set_window_icon,
+    wait_for_window_hwnd,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -21,21 +36,47 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _ensure_model_included(models: list[ModelOption], current_id: str) -> list[dict[str, str]]:
+    items = [{"id": m.id, "label": m.label} for m in models]
+    cleaned = current_id.strip()
+    if cleaned and not any(item["id"] == cleaned for item in items):
+        items.insert(0, {"id": cleaned, "label": f"{cleaned} (current)"})
+    return items
+
+
+def _resolve_api_key_source(config: AppConfig, secret_store: SecretStore) -> tuple[bool, bool, str]:
+    has_keyring = bool(secret_store.get_secret(config.gemini.api_key_env))
+    has_env = bool(config.gemini.api_key and config.gemini.api_key != "your-gemini-api-key-here")
+    if has_keyring:
+        return True, has_env, "keyring"
+    if has_env:
+        return False, True, "env"
+    return False, False, "none"
+
+
 def build_sanitized_settings_state(config: AppConfig, secret_store: SecretStore) -> dict[str, Any]:
     """Serialize editable settings without ever exposing raw API key values to JS."""
-    has_key = bool(secret_store.get_secret(config.gemini.api_key_env))
+    has_keyring, has_env, source = _resolve_api_key_source(config, secret_store)
     return {
         "llm_provider": config.llm_provider,
         "stt_provider": config.stt_provider,
         "gemini_model": config.gemini.model,
-        "has_gemini_api_key": has_key,
+        "gemini_models": _ensure_model_included(list(DEFAULT_GEMINI_MODELS), config.gemini.model),
+        "has_keyring_key": has_keyring,
+        "has_env_key": has_env,
+        "api_key_source": source,
+        "has_gemini_api_key": has_keyring or has_env,
         "ollama_base_url": config.ollama.base_url,
         "ollama_model": config.ollama.model,
         "whisper_model_size": config.whisper.model_size,
         "hotkey_dictate": config.hotkeys.dictate,
         "hotkey_refine_voice": config.hotkeys.refine_voice,
         "hotkey_refine_popup": config.hotkeys.refine_popup,
+        "hotkey_stop_recording": config.hotkeys.stop_recording,
         "silence_timeout_s": str(config.audio.silence_timeout_s),
+        "max_duration_s": str(config.audio.max_duration_s),
+        "pyaudio_installed": importlib.util.find_spec("pyaudio") is not None,
+        "voice_status": probe_voice_backend_status(config, secret_store),
     }
 
 
@@ -50,6 +91,7 @@ class SettingsBridge:
         settings_path: Path,
         config_path: Path | None,
         on_close: Callable[[bool], None],
+        on_minimize: Callable[[], None] | None = None,
     ) -> None:
         self._config = config
         self._secret_store = secret_store
@@ -59,13 +101,51 @@ class SettingsBridge:
             config_path=config_path,
         )
         self._on_close = on_close
+        self._on_minimize = on_minimize
 
     def get_initial_state(self) -> dict[str, Any]:
         """Return sanitized settings payload for rendering in the WebView."""
         return build_sanitized_settings_state(self._config, self._secret_store)
 
+    def fetch_gemini_models(self, api_key_override: str = "") -> dict[str, Any]:
+        """Fetch available Gemini ``generateContent`` models using header auth."""
+        effective_key = (
+            api_key_override.strip()
+            or self._secret_store.get_secret(self._config.gemini.api_key_env)
+            or self._config.gemini.api_key
+        )
+        try:
+            models, source = list_gemini_models(
+                base_url=self._config.gemini.base_url,
+                api_key=effective_key,
+            )
+        except ClipboardAIError:
+            models, source = list(DEFAULT_GEMINI_MODELS), "fallback"
+        return {
+            "models": _ensure_model_included(models, self._config.gemini.model),
+            "source": source,
+        }
+
+    def fetch_ollama_models(self, base_url_override: str = "") -> dict[str, Any]:
+        """Detect locally installed Ollama models from ``GET /api/tags``."""
+        target = base_url_override.strip() or self._config.ollama.base_url
+        try:
+            models, source = list_ollama_models(base_url=target)
+        except ClipboardAIError:
+            return {"models": [], "source": "fallback"}
+        return {
+            "models": [{"id": m.id, "label": m.label} for m in models],
+            "source": source,
+        }
+
+    def minimize(self) -> None:
+        """Minimize the Settings Studio window."""
+        if self._on_minimize is not None:
+            self._on_minimize()
+
     def save(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Validate and persist updated preferences and keyring secret changes."""
+        raw_max_dur = payload.get("max_duration_s")
         values = SettingsFormValues(
             llm_provider=str(payload.get("llm_provider", self._config.llm_provider)),
             stt_provider=str(payload.get("stt_provider", self._config.stt_provider)),
@@ -77,6 +157,7 @@ class SettingsBridge:
             hotkey_refine_voice=str(payload.get("hotkey_refine_voice", self._config.hotkeys.refine_voice)),
             hotkey_refine_popup=str(payload.get("hotkey_refine_popup", self._config.hotkeys.refine_popup)),
             silence_timeout_s=str(payload.get("silence_timeout_s", self._config.audio.silence_timeout_s)),
+            max_duration_s=str(raw_max_dur) if raw_max_dur is not None else None,
             new_gemini_api_key=str(payload.get("new_gemini_api_key", "")),
             clear_gemini_api_key=bool(payload.get("clear_gemini_api_key", False)),
         )
@@ -90,6 +171,22 @@ class SettingsBridge:
     def cancel(self) -> None:
         """Close the Settings Studio without persisting changes."""
         self._on_close(False)
+
+
+class _Destroyable(Protocol):
+    def destroy(self) -> None: ...
+
+
+def _destroy_later(window: _Destroyable, delay_s: float = 0.025) -> None:
+    def _do() -> None:
+        try:
+            window.destroy()
+        except Exception:
+            logger.debug("Ignoring WebView Settings destroy error.", exc_info=True)
+
+    timer = threading.Timer(delay_s, _do)
+    timer.daemon = True
+    timer.start()
 
 
 def open_webview_settings_dialog(
@@ -115,10 +212,14 @@ def open_webview_settings_dialog(
     def on_close(saved: bool) -> None:
         saved_flag[0] = saved
         if window_holder:
+            _destroy_later(window_holder[0])
+
+    def on_minimize() -> None:
+        if window_holder:
             try:
-                window_holder[0].destroy()
+                window_holder[0].minimize()
             except Exception:
-                logger.debug("Ignoring WebView Settings destroy error.", exc_info=True)
+                logger.debug("Ignoring WebView minimize error.", exc_info=True)
 
     bridge = SettingsBridge(
         config=config,
@@ -126,12 +227,14 @@ def open_webview_settings_dialog(
         settings_path=settings_path or default_user_settings_path(),
         config_path=config_path,
         on_close=on_close,
+        on_minimize=on_minimize,
     )
 
-    width, height = 760, 610
+    width, height = 760, 680
     screen_w, screen_h = get_primary_screen_size()
     pos_x = max(0, (screen_w - width) // 2)
     pos_y = max(0, (screen_h - height) // 2)
+    icon_file = app_icon_path()
 
     window = webview.create_window(
         "Clipboard AI Assistant — Settings",
@@ -142,7 +245,7 @@ def open_webview_settings_dialog(
         x=pos_x,
         y=pos_y,
         frameless=True,
-        on_top=True,
+        on_top=False,
         resizable=False,
         easy_drag=False,
         transparent=is_windows(),
@@ -151,9 +254,10 @@ def open_webview_settings_dialog(
     window_holder.append(window)
 
     def on_started() -> None:
-        hwnd = get_window_hwnd(window)
+        hwnd = wait_for_window_hwnd(window, timeout_s=3.0)
         if hwnd is not None:
             apply_windows_chrome(hwnd, rounded=True, dark=True, acrylic=True)
+            set_window_icon(hwnd, icon_file)
 
-    webview.start(func=on_started, gui="edgechromium")
+    webview.start(func=on_started, gui="edgechromium", icon=str(icon_file) if icon_file else None)
     return saved_flag[0]

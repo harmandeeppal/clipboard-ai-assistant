@@ -25,6 +25,12 @@ def web_assets_dir() -> Path:
     return Path(__file__).resolve().parent / "web"
 
 
+def app_icon_path() -> Path | None:
+    """Return the bundled ``app_icon.ico`` path when present."""
+    candidate = web_assets_dir() / "app_icon.ico"
+    return candidate if candidate.is_file() else None
+
+
 def load_web_document(name: str) -> str:
     """Load an HTML template with shared monochrome design tokens inlined.
 

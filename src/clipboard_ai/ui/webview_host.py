@@ -9,10 +9,16 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 from clipboard_ai.config.user_settings import default_user_settings_path
 from clipboard_ai.domain.models import PopupSubmission
-from clipboard_ai.ui.web_assets import load_web_document
+from clipboard_ai.ui.web_assets import app_icon_path, load_web_document
 from clipboard_ai.ui.webview_command_bar import CommandBarBridge
 from clipboard_ai.ui.webview_settings import SettingsBridge
-from clipboard_ai.ui.win32_window import apply_windows_chrome, get_primary_screen_size, get_window_hwnd, is_windows
+from clipboard_ai.ui.win32_window import (
+    apply_windows_chrome,
+    get_primary_screen_size,
+    is_windows,
+    set_window_icon,
+    wait_for_window_hwnd,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
@@ -109,6 +115,23 @@ class _SettingsApiProxy:
         bridge = self._current()
         return bridge.get_initial_state() if bridge is not None else {}
 
+    def fetch_gemini_models(self, api_key_override: str = "") -> dict[str, Any]:
+        bridge = self._current()
+        if bridge is None:
+            return {"models": [], "source": "fallback"}
+        return bridge.fetch_gemini_models(api_key_override)
+
+    def fetch_ollama_models(self, base_url_override: str = "") -> dict[str, Any]:
+        bridge = self._current()
+        if bridge is None:
+            return {"models": [], "source": "fallback"}
+        return bridge.fetch_ollama_models(base_url_override)
+
+    def minimize(self) -> None:
+        bridge = self._current()
+        if bridge is not None:
+            bridge.minimize()
+
     def save(self, payload: dict[str, Any]) -> dict[str, Any]:
         bridge = self._current()
         if bridge is None:
@@ -125,6 +148,7 @@ class _WebViewWindow(Protocol):
     def evaluate_js(self, script: str) -> object: ...
     def show(self) -> None: ...
     def hide(self) -> None: ...
+    def minimize(self) -> None: ...
     def destroy(self) -> None: ...
 
 
@@ -167,6 +191,14 @@ class WebViewDesktopHost:
             window.hide()
         except Exception:
             logger.debug("Ignoring WebView hide error.", exc_info=True)
+
+    def _minimize(self, window: _WebViewWindow | None) -> None:
+        if window is None:
+            return
+        try:
+            window.minimize()
+        except Exception:
+            logger.debug("Ignoring WebView minimize error.", exc_info=True)
 
     def notify_hud(self, state: str, message: str) -> None:
         """Update and show the non-activating floating pill HUD."""
@@ -251,9 +283,15 @@ class WebViewDesktopHost:
 
         def on_close(saved: bool) -> None:
             saved_flag[0] = saved
-            self._hide(self._settings_window)
-            self._settings_proxy.set_bridge(None)
-            done.set()
+
+            def _hide_settings() -> None:
+                self._hide(self._settings_window)
+                self._settings_proxy.set_bridge(None)
+                done.set()
+
+            timer = threading.Timer(0.025, _hide_settings)
+            timer.daemon = True
+            timer.start()
 
         bridge = SettingsBridge(
             config=config,
@@ -261,6 +299,7 @@ class WebViewDesktopHost:
             settings_path=settings_path or default_user_settings_path(),
             config_path=config_path,
             on_close=on_close,
+            on_minimize=lambda: self._minimize(self._settings_window),
         )
         self._settings_proxy.set_bridge(bridge)
         payload = json.dumps(bridge.get_initial_state())
@@ -324,7 +363,8 @@ class WebViewDesktopHost:
             background_color="#12151d",
         )
 
-        set_w, set_h = 760, 610
+        set_w, set_h = 760, 680
+        icon_file = app_icon_path()
         self._settings_window = webview.create_window(
             f"{self._title} — Settings",
             html=load_web_document("settings.html"),
@@ -334,7 +374,7 @@ class WebViewDesktopHost:
             x=max(0, (screen_w - set_w) // 2),
             y=max(0, (screen_h - set_h) // 2),
             frameless=True,
-            on_top=True,
+            on_top=False,
             hidden=True,
             resizable=False,
             easy_drag=False,
@@ -344,10 +384,11 @@ class WebViewDesktopHost:
 
         def on_started() -> None:
             for win in (self._cmd_window, self._settings_window):
-                hwnd = get_window_hwnd(win)
+                hwnd = wait_for_window_hwnd(win, timeout_s=3.0)
                 if hwnd is not None:
                     apply_windows_chrome(hwnd, rounded=True, dark=True, acrylic=True)
-            hud_hwnd = get_window_hwnd(self._hud_window)
+                    set_window_icon(hwnd, icon_file)
+            hud_hwnd = wait_for_window_hwnd(self._hud_window, timeout_s=3.0)
             if hud_hwnd is not None:
                 apply_windows_chrome(
                     hud_hwnd,
@@ -359,6 +400,7 @@ class WebViewDesktopHost:
                     pill_radius_px=23,
                     exact_size=(hud_w, hud_h),
                 )
+                set_window_icon(hud_hwnd, icon_file)
             self._ready.set()
 
             def _watch_stop() -> None:
@@ -377,4 +419,4 @@ class WebViewDesktopHost:
 
             threading.Thread(target=_watch_stop, daemon=True, name="webview-shutdown-watcher").start()
 
-        webview.start(func=on_started, gui="edgechromium")
+        webview.start(func=on_started, gui="edgechromium", icon=str(icon_file) if icon_file else None)

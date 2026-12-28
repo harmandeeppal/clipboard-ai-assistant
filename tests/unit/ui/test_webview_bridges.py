@@ -87,6 +87,7 @@ def test_settings_bridge_never_exposes_secret_and_validates_saves(tmp_path: Path
     cfg = load_config(environ={})
     store = InMemorySecretStore({"GEMINI_API_KEY": "super-secret-value"})
     closed_with: list[bool] = []
+    minimized: list[bool] = []
     settings_file = tmp_path / "settings.json"
 
     bridge = SettingsBridge(
@@ -95,11 +96,18 @@ def test_settings_bridge_never_exposes_secret_and_validates_saves(tmp_path: Path
         settings_path=settings_file,
         config_path=None,
         on_close=closed_with.append,
+        on_minimize=lambda: minimized.append(True),
     )
 
     initial = bridge.get_initial_state()
     assert initial["has_gemini_api_key"] is True
+    assert initial["api_key_source"] == "keyring"
+    assert "voice_status" in initial
+    assert "gemini_models" in initial
     assert "super-secret-value" not in repr(initial)
+
+    bridge.minimize()
+    assert minimized == [True]
 
     bad = bridge.save({"silence_timeout_s": "not-a-number"})
     assert bad["ok"] is False
@@ -112,6 +120,7 @@ def test_settings_bridge_never_exposes_secret_and_validates_saves(tmp_path: Path
             "ollama_base_url": "http://127.0.0.1:11434",
             "ollama_model": "llama3.2",
             "silence_timeout_s": "1.1",
+            "max_duration_s": "20",
             "new_gemini_api_key": "rotated-key-123",
         }
     )
@@ -119,3 +128,35 @@ def test_settings_bridge_never_exposes_secret_and_validates_saves(tmp_path: Path
     assert closed_with == [True]
     assert store.get_secret("GEMINI_API_KEY") == "rotated-key-123"
     assert settings_file.is_file()
+    saved_text = settings_file.read_text(encoding="utf-8")
+    assert '"max_duration_s": 20.0' in saved_text
+    assert "rotated-key-123" not in saved_text
+
+
+def test_settings_bridge_fetch_models_falls_back_offline(monkeypatch, tmp_path: Path) -> None:
+    from clipboard_ai.providers.model_catalog import ModelOption
+
+    monkeypatch.setattr(
+        "clipboard_ai.ui.webview_settings.list_gemini_models",
+        lambda **_kw: ([ModelOption(id="gemini-4-hydrogen", label="Gemini 4 Hydrogen")], "live"),
+    )
+    monkeypatch.setattr(
+        "clipboard_ai.ui.webview_settings.list_ollama_models",
+        lambda **_kw: ([ModelOption(id="llama3.2", label="llama3.2")], "live"),
+    )
+
+    cfg = load_config(environ={})
+    bridge = SettingsBridge(
+        config=cfg,
+        secret_store=InMemorySecretStore({}),
+        settings_path=tmp_path / "settings.json",
+        config_path=None,
+        on_close=lambda _s: None,
+    )
+    gem = bridge.fetch_gemini_models()
+    assert gem["source"] == "live"
+    assert any(m["id"] == "gemini-4-hydrogen" for m in gem["models"])
+    assert any(m["id"] == cfg.gemini.model for m in gem["models"])
+
+    oll = bridge.fetch_ollama_models()
+    assert oll == {"models": [{"id": "llama3.2", "label": "llama3.2"}], "source": "live"}

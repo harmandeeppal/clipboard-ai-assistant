@@ -6,7 +6,11 @@ import ctypes
 import ctypes.wintypes as wintypes
 import logging
 import platform
-from typing import Any
+import time
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +29,13 @@ _SWP_NOMOVE = 0x0002
 _SWP_NOZORDER = 0x0004
 _SWP_NOACTIVATE = 0x0010
 _SWP_FRAMECHANGED = 0x0020
+
+_WM_SETICON = 0x0080
+_ICON_SMALL = 0
+_ICON_BIG = 1
+_IMAGE_ICON = 1
+_LR_LOADFROMFILE = 0x0010
+_LR_DEFAULTSIZE = 0x0040
 
 
 class _MARGINS(ctypes.Structure):
@@ -76,6 +87,43 @@ def get_window_hwnd(window: object) -> int | None:
     except (AttributeError, TypeError, ValueError, OSError):
         logger.debug("Unable to read native HWND from WebView window.", exc_info=True)
         return None
+
+
+def wait_for_window_hwnd(window: object, *, timeout_s: float = 3.0) -> int | None:
+    """Poll until the native WinForms window handle is created or ``timeout_s`` elapses."""
+    if not is_windows():
+        return None
+    deadline = time.monotonic() + max(0.1, timeout_s)
+    while time.monotonic() < deadline:
+        hwnd = get_window_hwnd(window)
+        if hwnd is not None:
+            return hwnd
+        time.sleep(0.04)
+    return get_window_hwnd(window)
+
+
+def set_window_icon(hwnd: int, icon_path: Path | None) -> None:
+    """Apply a ``.ico`` file to a Win32 window title bar, taskbar button, and Alt+Tab."""
+    if not is_windows() or hwnd <= 0 or icon_path is None or not icon_path.is_file():
+        return
+    windll: Any = getattr(ctypes, "windll", None)
+    if windll is None:
+        return
+    try:
+        user32 = windll.user32
+        icon_handle = user32.LoadImageW(
+            0,
+            str(icon_path),
+            _IMAGE_ICON,
+            0,
+            0,
+            _LR_LOADFROMFILE | _LR_DEFAULTSIZE,
+        )
+        if icon_handle:
+            user32.SendMessageW(wintypes.HWND(hwnd), _WM_SETICON, _ICON_SMALL, icon_handle)
+            user32.SendMessageW(wintypes.HWND(hwnd), _WM_SETICON, _ICON_BIG, icon_handle)
+    except (AttributeError, OSError):
+        logger.debug("Skipping optional Win32 window icon update.", exc_info=True)
 
 
 def apply_windows_chrome(

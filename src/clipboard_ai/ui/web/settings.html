@@ -21,10 +21,10 @@
       border: 1px solid var(--glass-rim);
       box-shadow: var(--glass-specular);
       overflow: hidden;
-      animation: glass-enter 220ms var(--ease-fluid);
+      animation: glass-enter 200ms var(--ease-fluid);
     }
 
-    /* Frosted glass sidebar */
+    /* Sidebar */
     .sidebar {
       display: flex;
       flex-direction: column;
@@ -139,15 +139,21 @@
     }
 
     .status-dot {
-      width: 6px;
-      height: 6px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--text-muted);
+      flex-shrink: 0;
     }
 
     .status-dot.ok {
       background: var(--ok);
       box-shadow: 0 0 8px rgba(52, 211, 153, 0.72);
+    }
+
+    .status-dot.warn {
+      background: #fbbf24;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
     }
 
     /* Main pane */
@@ -158,14 +164,20 @@
       min-height: 0;
     }
 
+    /* IMPORTANT: drag region is ONLY on .pane-drag, NOT wrapping .window-controls */
     .pane-header {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 18px 22px 12px;
+      padding: 14px 18px 12px 22px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       flex-shrink: 0;
+    }
+
+    .pane-drag {
+      flex: 1;
+      min-width: 0;
     }
 
     .pane-title {
@@ -182,37 +194,52 @@
       color: var(--text-secondary);
     }
 
-    .icon-close {
+    .window-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+      align-self: flex-start;
+    }
+
+    .win-btn {
       width: 28px;
       height: 28px;
       border-radius: var(--radius-pill);
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       color: var(--text-secondary);
-      transition: background var(--t-fast), color var(--t-fast), transform var(--t-spring);
+      transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), transform var(--t-spring);
     }
 
-    .icon-close:hover {
-      background: rgba(255, 255, 255, 0.14);
+    .win-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.24);
       color: var(--text-primary);
-      transform: scale(1.04);
+      transform: scale(1.05);
+    }
+
+    .win-btn.close:hover {
+      background: rgba(244, 63, 94, 0.28);
+      border-color: rgba(251, 113, 133, 0.55);
+      color: #ffe4e6;
     }
 
     .pane-body {
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 14px 22px;
+      padding: 12px 22px;
       user-select: text;
     }
 
     .tab-panel {
       display: none;
       flex-direction: column;
-      gap: 13px;
+      gap: 11px;
     }
 
     .tab-panel.active {
@@ -220,6 +247,9 @@
     }
 
     .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       font-size: 10.5px;
       font-weight: 600;
       letter-spacing: 0.055em;
@@ -246,7 +276,7 @@
       border: 1px solid var(--glass-rim-subtle);
       box-shadow: var(--glass-specular-soft);
       text-align: left;
-      transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-spring);
+      transition: background var(--t-fast), border-color var(--t-fast);
     }
 
     .choice-card:hover {
@@ -268,7 +298,7 @@
     }
 
     .choice-title {
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 600;
       color: var(--text-primary);
     }
@@ -297,82 +327,25 @@
     }
 
     .choice-desc {
-      font-size: 11.3px;
+      font-size: 11.5px;
       color: var(--text-secondary);
       line-height: 1.35;
     }
 
-    /* Segmented 3-way glass control */
-    .segmented {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      padding: 3px;
-      border-radius: var(--radius-pill);
-      background: var(--glass-control);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-    }
-
-    .seg-btn {
-      height: 30px;
-      border-radius: var(--radius-pill);
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-muted);
-      border: 1px solid transparent;
-      transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
-    }
-
-    .seg-btn:hover {
-      color: var(--text-secondary);
-    }
-
-    .seg-btn.active {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.11));
-      border-color: rgba(255, 255, 255, 0.28);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
-      color: var(--text-primary);
-      font-weight: 600;
-    }
-
-    /* 1-click Gemini model chips */
-    .model-chips {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 6px;
-    }
-
-    .model-chip {
-      height: 26px;
-      padding: 0 10px;
-      border-radius: var(--radius-pill);
-      background: var(--glass-card);
+    /* Conditional form card */
+    .cond-card {
+      background: rgba(12, 14, 21, 0.34);
       border: 1px solid var(--glass-rim-subtle);
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      color: var(--text-secondary);
-      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+      border-radius: var(--radius-md);
+      box-shadow: var(--glass-specular-soft);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
     }
 
-    .model-chip:hover {
-      background: var(--glass-card-hover);
-      color: var(--text-primary);
-    }
-
-    .model-chip.active {
-      background: rgba(255, 255, 255, 0.18);
-      border-color: var(--glass-rim-top);
-      color: var(--text-primary);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
-    }
-
-    /* Fields */
-    .field-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 11px 12px;
+    .hidden {
+      display: none !important;
     }
 
     .field {
@@ -381,23 +354,30 @@
       gap: 5px;
     }
 
-    .field.full {
-      grid-column: 1 / -1;
-    }
-
     .field label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       font-size: 11.5px;
       font-weight: 500;
       color: var(--text-secondary);
+    }
+
+    .row-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .input-wrap {
       position: relative;
       display: flex;
       align-items: center;
+      flex: 1;
     }
 
-    .text-input {
+    .text-input, .glass-select {
       width: 100%;
       height: 34px;
       padding: 0 12px;
@@ -411,13 +391,55 @@
       transition: border-color var(--t-fast), background var(--t-fast);
     }
 
-    .text-input:focus {
+    .glass-select {
+      cursor: pointer;
+      padding-right: 28px;
+    }
+
+    .glass-select option {
+      background: #161924;
+      color: #f7f8fc;
+    }
+
+    .text-input:focus, .glass-select:focus {
       border-color: var(--glass-rim-focus);
-      background: rgba(12, 15, 22, 0.56);
+      background: rgba(12, 15, 22, 0.58);
     }
 
     .text-input.has-btn {
       padding-right: 36px;
+    }
+
+    .mini-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background var(--t-fast), border-color var(--t-fast);
+    }
+
+    .mini-pill-btn:hover:not(:disabled) {
+      background: var(--glass-card-hover);
+      border-color: var(--glass-rim);
+    }
+
+    .meta-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .meta-badge.live {
+      color: var(--ok-text);
     }
 
     .eye-btn {
@@ -476,16 +498,70 @@
       transform: rotate(45deg);
     }
 
+    /* Segmented 3-way glass control */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-control);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .seg-btn {
+      height: 30px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+    }
+
+    .seg-btn:hover {
+      color: var(--text-secondary);
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.11));
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .readiness-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .readiness-row.ok {
+      color: var(--ok-text);
+    }
+
+    .readiness-row.warn {
+      color: #fde68a;
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
     /* Voice & Audio cards */
     .setting-card {
       background: var(--glass-card);
       border: 1px solid var(--glass-rim-subtle);
       border-radius: var(--radius-md);
       box-shadow: var(--glass-specular-soft);
-      padding: 15px 16px;
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 10px;
     }
 
     .setting-row-top {
@@ -540,7 +616,7 @@
     }
 
     .size-chip {
-      height: 32px;
+      height: 30px;
       border-radius: var(--radius-pill);
       background: var(--glass-card);
       border: 1px solid var(--glass-rim-subtle);
@@ -683,21 +759,21 @@
       </div>
 
       <nav class="nav-list" role="tablist">
-        <button class="nav-item active" data-section="providers" role="tab">
+        <button type="button" class="nav-item active" data-section="providers" role="tab">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <rect x="4" y="4" width="16" height="16" rx="2" />
             <rect x="9" y="9" width="6" height="6" />
           </svg>
           <span>Providers</span>
         </button>
-        <button class="nav-item" data-section="audio" role="tab">
+        <button type="button" class="nav-item" data-section="audio" role="tab">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="2" width="6" height="12" rx="3" />
             <path d="M5 10a7 7 0 0 0 14 0M12 17v4M9 21h6" />
           </svg>
           <span>Voice &amp; Audio</span>
         </button>
-        <button class="nav-item" data-section="hotkeys" role="tab">
+        <button type="button" class="nav-item" data-section="hotkeys" role="tab">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="5" width="20" height="14" rx="2" />
             <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h8" />
@@ -708,7 +784,7 @@
 
       <div class="keyring-card">
         <div class="keyring-top">
-          <span>OS KEYRING</span>
+          <span>API KEY STATUS</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2" />
             <path d="M7 11V7a5 5 0 0 1 10 0v4" />
@@ -722,67 +798,71 @@
     </aside>
 
     <main class="main">
-      <header class="pane-header pywebview-drag-region">
-        <div>
+      <header class="pane-header">
+        <div class="pane-drag pywebview-drag-region">
           <h1 class="pane-title" id="pane-title">Providers</h1>
-          <p class="pane-sub" id="pane-sub">Choose your AI model, speech engine, and OS keyring credentials.</p>
+          <p class="pane-sub" id="pane-sub">Choose your AI provider and speech engine — only relevant options appear.</p>
         </div>
-        <button class="icon-close no-drag" id="btn-close" aria-label="Close" title="Close">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <path d="M18 6L6 18M6 6l12 12" />
-          </svg>
-        </button>
+        <div class="window-controls">
+          <button type="button" class="win-btn" id="btn-minimize" aria-label="Minimize" title="Minimize">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M5 12h14" />
+            </svg>
+          </button>
+          <button type="button" class="win-btn close" id="btn-close" aria-label="Close" title="Close (Esc)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
       </header>
 
       <div class="pane-body">
+        <!-- Providers: strict top-to-bottom conditional form -->
         <section class="tab-panel active" id="panel-providers">
           <div>
-            <div class="section-label">LLM Provider</div>
+            <div class="section-label"><span>1. AI Provider</span></div>
             <div class="card-grid">
               <button type="button" class="choice-card selected" data-llm="gemini">
                 <div class="choice-head">
-                  <span class="choice-title">Gemini Cloud</span>
+                  <span class="choice-title">Gemini</span>
                   <span class="radio-ring"></span>
                 </div>
-                <span class="choice-desc">Fast streaming &amp; 1-hop multimodal voice via API key.</span>
+                <span class="choice-desc">Fast cloud AI models &amp; live streaming via API key.</span>
               </button>
               <button type="button" class="choice-card" data-llm="ollama">
                 <div class="choice-head">
-                  <span class="choice-title">Local Ollama</span>
+                  <span class="choice-title">Ollama</span>
                   <span class="radio-ring"></span>
                 </div>
-                <span class="choice-desc">100% offline inference on localhost. Zero cloud keys.</span>
+                <span class="choice-desc">100% offline local models running on your PC.</span>
               </button>
             </div>
           </div>
 
-          <div>
-            <div class="section-label">Voice / Speech-to-Text</div>
-            <div class="segmented">
-              <button type="button" class="seg-btn active" data-stt="gemini">Gemini Native</button>
-              <button type="button" class="seg-btn" data-stt="whisper">Local Whisper</button>
-              <button type="button" class="seg-btn" data-stt="google">Google Cloud</button>
-            </div>
-          </div>
-
-          <div>
-            <div class="section-label">Gemini Model Quick Select</div>
-            <div class="model-chips" id="gemini-model-chips">
-              <button type="button" class="model-chip" data-model="gemini-3.5-flash-lite">gemini-3.5-flash-lite</button>
-              <button type="button" class="model-chip" data-model="gemini-4-hydrogen">gemini-4-hydrogen</button>
-              <button type="button" class="model-chip" data-model="gemini-4-argon">gemini-4-argon</button>
-            </div>
-          </div>
-
-          <div class="field-grid">
+          <!-- Shown ONLY when AI Provider = Gemini -->
+          <div class="cond-card" id="section-gemini-config">
             <div class="field">
-              <label for="gemini-model">Gemini Model</label>
-              <input class="text-input" id="gemini-model" type="text" placeholder="gemini-3.5-flash-lite" />
+              <label for="gemini-model-select">
+                <span>Model</span>
+                <span class="meta-badge" id="gemini-model-meta">Loading list…</span>
+              </label>
+              <div class="row-inline">
+                <select class="glass-select" id="gemini-model-select"></select>
+                <button type="button" class="mini-pill-btn" id="btn-refresh-gemini" title="Fetch all available models from Gemini API">
+                  <span>Refresh</span>
+                </button>
+              </div>
+              <input class="text-input hidden" id="gemini-model-custom" type="text" placeholder="Enter custom Gemini model ID" />
             </div>
-            <div class="field">
-              <label for="gemini-key">Gemini API Key</label>
+
+            <div class="field" id="gemini-key-primary-wrap">
+              <label for="gemini-key">
+                <span>API Key</span>
+                <span class="meta-badge" id="gemini-key-source"></span>
+              </label>
               <div class="input-wrap">
-                <input class="text-input has-btn" id="gemini-key" type="password" placeholder="Leave blank to keep existing" />
+                <input class="text-input has-btn" id="gemini-key" type="password" placeholder="Leave blank to keep existing key" />
                 <button type="button" class="eye-btn" id="btn-toggle-key" aria-label="Toggle visibility">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
@@ -790,28 +870,77 @@
                   </svg>
                 </button>
               </div>
-              <label class="check-row">
+              <label class="check-row hidden" id="clear-key-row">
                 <input type="checkbox" id="clear-key" />
-                <span>Clear stored key from OS Keyring</span>
+                <span>Clear stored key from Windows Credential Manager</span>
               </label>
             </div>
+          </div>
+
+          <!-- Shown ONLY when AI Provider = Ollama -->
+          <div class="cond-card hidden" id="section-ollama-config">
             <div class="field">
-              <label for="ollama-url">Ollama Base URL</label>
+              <label for="ollama-url"><span>Local Server URL</span></label>
               <input class="text-input" id="ollama-url" type="text" placeholder="http://127.0.0.1:11434" />
             </div>
             <div class="field">
-              <label for="ollama-model">Ollama Model</label>
-              <input class="text-input" id="ollama-model" type="text" placeholder="llama3.2" />
+              <label for="ollama-model">
+                <span>Model</span>
+                <span class="meta-badge" id="ollama-model-meta">Loopback only</span>
+              </label>
+              <div class="row-inline">
+                <input class="text-input" id="ollama-model" type="text" placeholder="llama3.2" />
+                <button type="button" class="mini-pill-btn" id="btn-detect-ollama" title="Detect models installed in Ollama">
+                  <span>Detect</span>
+                </button>
+              </div>
+              <select class="glass-select hidden" id="ollama-model-select"></select>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-label"><span>2. Speech-to-Text (Voice)</span></div>
+            <div class="segmented">
+              <button type="button" class="seg-btn active" data-stt="gemini">Gemini</button>
+              <button type="button" class="seg-btn" data-stt="google">Google Cloud</button>
+              <button type="button" class="seg-btn" data-stt="whisper">Whisper</button>
+            </div>
+          </div>
+
+          <!-- Conditional Voice Provider details -->
+          <div class="cond-card" id="section-stt-details">
+            <div class="readiness-row" id="stt-readiness-row">
+              <span class="status-dot" id="stt-readiness-dot"></span>
+              <span id="stt-readiness-text">Checking status…</span>
+            </div>
+
+            <!-- Only shown when AI Provider is Ollama AND Speech is Gemini -->
+            <div class="field hidden" id="gemini-key-voice-wrap">
+              <label for="gemini-key-voice"><span>Gemini API Key (for voice)</span></label>
+              <input class="text-input" id="gemini-key-voice" type="password" placeholder="Leave blank to keep existing key" />
+            </div>
+
+            <!-- Only shown when Speech-to-Text = Whisper -->
+            <div class="field hidden" id="whisper-config-wrap">
+              <label for="whisper-model"><span>Whisper Model Size</span></label>
+              <div class="size-grid" id="whisper-sizes">
+                <button type="button" class="size-chip" data-size="tiny.en">tiny.en</button>
+                <button type="button" class="size-chip active" data-size="base.en">base.en</button>
+                <button type="button" class="size-chip" data-size="small.en">small.en</button>
+                <button type="button" class="size-chip" data-size="medium.en">medium.en</button>
+              </div>
+              <input class="text-input" id="whisper-model" type="text" placeholder="Custom model name (e.g. base.en)" />
             </div>
           </div>
         </section>
 
+        <!-- Voice & Audio -->
         <section class="tab-panel" id="panel-audio">
           <div class="setting-card">
             <div class="setting-row-top">
               <div>
                 <div class="hotkey-title">Silence Auto-Stop (VAD)</div>
-                <div class="hotkey-desc">Automatically end recording after trailing silence is detected.</div>
+                <div class="hotkey-desc">Stop recording automatically once you pause speaking.</div>
               </div>
               <span class="value-badge" id="silence-badge">0.8s</span>
             </div>
@@ -822,20 +951,30 @@
           </div>
 
           <div class="setting-card">
-            <div>
-              <div class="hotkey-title">Whisper Local Model Size</div>
-              <div class="hotkey-desc">Used when Voice / STT is set to Local Whisper (requires optional extra).</div>
+            <div class="setting-row-top">
+              <div>
+                <div class="hotkey-title">Max Recording Duration</div>
+                <div class="hotkey-desc">Safety cap for a single voice capture.</div>
+              </div>
+              <span class="value-badge" id="maxdur-badge">15s</span>
             </div>
-            <div class="size-grid" id="whisper-sizes">
-              <button type="button" class="size-chip" data-size="tiny.en">tiny.en</button>
-              <button type="button" class="size-chip active" data-size="base.en">base.en</button>
-              <button type="button" class="size-chip" data-size="small.en">small.en</button>
-              <button type="button" class="size-chip" data-size="medium.en">medium.en</button>
+            <div class="range-row">
+              <input type="range" id="maxdur-range" min="5" max="30" step="1" value="15" />
+              <input class="text-input" id="maxdur-input" type="text" style="width:74px;text-align:center;" />
             </div>
-            <input class="text-input" id="whisper-model" type="text" placeholder="Custom model name (e.g. base.en)" />
+          </div>
+
+          <div class="setting-card">
+            <div class="hotkey-title">Microphone &amp; Privacy</div>
+            <div class="readiness-row" id="mic-status-row">
+              <span class="status-dot" id="mic-status-dot"></span>
+              <span id="mic-status-text">Checking microphone driver…</span>
+            </div>
+            <span class="field-hint">16 kHz · Mono · Stop early with Esc. Microphone stays off until triggered, and audio is never written to disk.</span>
           </div>
         </section>
 
+        <!-- Hotkeys -->
         <section class="tab-panel" id="panel-hotkeys">
           <div class="hotkey-card">
             <div class="hotkey-top">
@@ -873,7 +1012,7 @@
       </div>
 
       <footer class="pane-footer">
-        <span class="footer-note" id="footer-note">Saved in %APPDATA% &amp; OS Keyring</span>
+        <span class="footer-note" id="footer-note">Saved in %APPDATA% &amp; Windows Credential Manager</span>
         <div class="footer-actions">
           <button type="button" class="btn btn-ghost" id="btn-cancel">Cancel</button>
           <button type="button" class="btn btn-primary" id="btn-save">Save Changes</button>
@@ -886,16 +1025,19 @@
     (function () {
       "use strict";
 
+      const CUSTOM_VALUE = "__custom__";
       const sectionMeta = {
-        providers: ["Providers", "Choose your AI model, speech engine, and OS keyring credentials."],
-        audio: ["Voice & Audio", "Tune end-of-speech silence detection and offline Whisper model sizing."],
+        providers: ["Providers", "Choose your AI provider and speech engine — only relevant options appear."],
+        audio: ["Voice & Audio", "Tune silence auto-stop, max recording length, and microphone readiness."],
         hotkeys: ["Hotkeys", "Global release-triggered shortcuts active across desktop applications."],
       };
 
       const state = {
         llm_provider: "gemini",
         stt_provider: "gemini",
-        whisper_model_size: "base.en",
+        gemini_model: "gemini-3.5-flash-lite",
+        has_keyring_key: false,
+        voice_status: {},
       };
 
       const els = {
@@ -903,15 +1045,35 @@
         paneSub: document.getElementById("pane-sub"),
         keyringDot: document.getElementById("keyring-dot"),
         keyringLabel: document.getElementById("keyring-label"),
-        geminiModel: document.getElementById("gemini-model"),
+        secGemini: document.getElementById("section-gemini-config"),
+        secOllama: document.getElementById("section-ollama-config"),
+        geminiSelect: document.getElementById("gemini-model-select"),
+        geminiCustom: document.getElementById("gemini-model-custom"),
+        geminiMeta: document.getElementById("gemini-model-meta"),
         geminiKey: document.getElementById("gemini-key"),
+        geminiKeyVoice: document.getElementById("gemini-key-voice"),
+        geminiKeyVoiceWrap: document.getElementById("gemini-key-voice-wrap"),
+        geminiKeySource: document.getElementById("gemini-key-source"),
+        clearKeyRow: document.getElementById("clear-key-row"),
         clearKey: document.getElementById("clear-key"),
         ollamaUrl: document.getElementById("ollama-url"),
         ollamaModel: document.getElementById("ollama-model"),
+        ollamaMeta: document.getElementById("ollama-model-meta"),
+        ollamaSelect: document.getElementById("ollama-model-select"),
+        sttRow: document.getElementById("stt-readiness-row"),
+        sttDot: document.getElementById("stt-readiness-dot"),
+        sttText: document.getElementById("stt-readiness-text"),
+        whisperWrap: document.getElementById("whisper-config-wrap"),
+        whisperModel: document.getElementById("whisper-model"),
         silenceRange: document.getElementById("silence-range"),
         silenceInput: document.getElementById("silence-input"),
         silenceBadge: document.getElementById("silence-badge"),
-        whisperModel: document.getElementById("whisper-model"),
+        maxdurRange: document.getElementById("maxdur-range"),
+        maxdurInput: document.getElementById("maxdur-input"),
+        maxdurBadge: document.getElementById("maxdur-badge"),
+        micRow: document.getElementById("mic-status-row"),
+        micDot: document.getElementById("mic-status-dot"),
+        micText: document.getElementById("mic-status-text"),
         hkDictate: document.getElementById("hk-dictate"),
         hkVoice: document.getElementById("hk-voice"),
         hkPopup: document.getElementById("hk-popup"),
@@ -925,9 +1087,13 @@
         return Promise.resolve(null);
       }
 
+      function clearNode(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+      }
+
       function renderKeycaps(containerId, combo) {
         const host = document.getElementById(containerId);
-        while (host.firstChild) host.removeChild(host.firstChild);
+        clearNode(host);
         const parts = String(combo || "").split("+").map((p) => p.trim()).filter(Boolean);
         parts.forEach((part, idx) => {
           if (idx > 0) {
@@ -943,16 +1109,60 @@
         });
       }
 
-      function syncSelections() {
+      function populateGeminiModels(models, source) {
+        clearNode(els.geminiSelect);
+        const list = Array.isArray(models) ? models : [];
+        let matched = false;
+        list.forEach((item) => {
+          const opt = document.createElement("option");
+          opt.value = item.id;
+          opt.textContent = item.label || item.id;
+          if (item.id === state.gemini_model) {
+            opt.selected = true;
+            matched = true;
+          }
+          els.geminiSelect.appendChild(opt);
+        });
+        const customOpt = document.createElement("option");
+        customOpt.value = CUSTOM_VALUE;
+        customOpt.textContent = "Custom model ID…";
+        els.geminiSelect.appendChild(customOpt);
+
+        if (!matched && state.gemini_model) {
+          els.geminiSelect.value = CUSTOM_VALUE;
+          els.geminiCustom.value = state.gemini_model;
+          els.geminiCustom.classList.remove("hidden");
+        } else {
+          els.geminiCustom.classList.add("hidden");
+        }
+
+        els.geminiMeta.classList.toggle("live", source === "live");
+        els.geminiMeta.textContent = source === "live"
+          ? String(list.length) + " live models"
+          : String(list.length) + " default models";
+      }
+
+      function syncConditionalForm() {
+        const isGemini = state.llm_provider === "gemini";
         document.querySelectorAll(".choice-card[data-llm]").forEach((card) => {
           card.classList.toggle("selected", card.getAttribute("data-llm") === state.llm_provider);
         });
+        els.secGemini.classList.toggle("hidden", !isGemini);
+        els.secOllama.classList.toggle("hidden", isGemini);
+
         document.querySelectorAll(".seg-btn[data-stt]").forEach((btn) => {
           btn.classList.toggle("active", btn.getAttribute("data-stt") === state.stt_provider);
         });
-        document.querySelectorAll(".model-chip[data-model]").forEach((chip) => {
-          chip.classList.toggle("active", chip.getAttribute("data-model") === els.geminiModel.value.trim());
-        });
+
+        const sttInfo = state.voice_status[state.stt_provider] || { ready: false, message: "Status unavailable." };
+        els.sttDot.className = "status-dot " + (sttInfo.ready ? "ok" : "warn");
+        els.sttRow.className = "readiness-row " + (sttInfo.ready ? "ok" : "warn");
+        els.sttText.textContent = sttInfo.message;
+
+        els.whisperWrap.classList.toggle("hidden", state.stt_provider !== "whisper");
+        els.geminiKeyVoiceWrap.classList.toggle("hidden", !(state.stt_provider === "gemini" && !isGemini));
+        els.clearKeyRow.classList.toggle("hidden", !state.has_keyring_key);
+
         document.querySelectorAll(".size-chip[data-size]").forEach((chip) => {
           chip.classList.toggle("active", chip.getAttribute("data-size") === els.whisperModel.value.trim());
         });
@@ -974,29 +1184,96 @@
         if (!data) return;
         state.llm_provider = data.llm_provider || "gemini";
         state.stt_provider = data.stt_provider || "gemini";
-        els.geminiModel.value = data.gemini_model || "";
-        els.ollamaUrl.value = data.ollama_base_url || "";
-        els.ollamaModel.value = data.ollama_model || "";
+        state.gemini_model = data.gemini_model || "gemini-3.5-flash-lite";
+        state.has_keyring_key = Boolean(data.has_keyring_key);
+        state.voice_status = data.voice_status || {};
+
+        populateGeminiModels(data.gemini_models || [], "fallback");
+        els.ollamaUrl.value = data.ollama_base_url || "http://127.0.0.1:11434";
+        els.ollamaModel.value = data.ollama_model || "llama3.2";
         els.whisperModel.value = data.whisper_model_size || "base.en";
         els.hkDictate.value = data.hotkey_dictate || "";
         els.hkVoice.value = data.hotkey_refine_voice || "";
         els.hkPopup.value = data.hotkey_refine_popup || "";
+
         const sil = String(data.silence_timeout_s || "0.8");
         els.silenceInput.value = sil;
         els.silenceRange.value = String(Math.min(3.0, Math.max(0.4, Number(sil) || 0.8)));
         els.silenceBadge.textContent = sil + "s";
 
-        const configured = Boolean(data.has_gemini_api_key);
-        els.keyringDot.classList.toggle("ok", configured);
-        els.keyringLabel.textContent = configured ? "API key configured" : "No API key stored";
+        const maxDur = String(data.max_duration_s || "15").replace(/\.0$/, "");
+        els.maxdurInput.value = maxDur;
+        els.maxdurRange.value = String(Math.min(30, Math.max(5, Number(maxDur) || 15)));
+        els.maxdurBadge.textContent = maxDur + "s";
+
+        const micOk = Boolean(data.pyaudio_installed);
+        els.micDot.className = "status-dot " + (micOk ? "ok" : "warn");
+        els.micRow.className = "readiness-row " + (micOk ? "ok" : "warn");
+        els.micText.textContent = micOk
+          ? "PyAudio driver ready for microphone capture."
+          : "PyAudio not installed. Install with: pip install -e \".[voice]\"";
+
+        const src = data.api_key_source || "none";
+        if (src === "keyring") {
+          els.keyringDot.className = "status-dot ok";
+          els.keyringLabel.textContent = "Keyring configured";
+          els.geminiKeySource.textContent = "Stored in Keyring";
+        } else if (src === "env") {
+          els.keyringDot.className = "status-dot ok";
+          els.keyringLabel.textContent = "Active via .env";
+          els.geminiKeySource.textContent = "Loaded from .env";
+        } else {
+          els.keyringDot.className = "status-dot";
+          els.keyringLabel.textContent = "No API key stored";
+          els.geminiKeySource.textContent = "Required for Gemini";
+        }
 
         renderKeycaps("preview-dictate", els.hkDictate.value);
         renderKeycaps("preview-voice", els.hkVoice.value);
         renderKeycaps("preview-popup", els.hkPopup.value);
-        syncSelections();
+        syncConditionalForm();
       }
 
-      window.__clipboardSettings = { applyState: applyInitialState, switchSection: switchSection };
+      async function refreshGeminiModels() {
+        els.geminiMeta.classList.remove("live");
+        els.geminiMeta.textContent = "Fetching live…";
+        const overrideKey = els.geminiKey.value.trim() || els.geminiKeyVoice.value.trim();
+        const res = await apiCall("fetch_gemini_models", overrideKey);
+        if (res && Array.isArray(res.models)) {
+          populateGeminiModels(res.models, res.source || "fallback");
+        }
+      }
+
+      async function detectOllamaModels() {
+        els.ollamaMeta.textContent = "Scanning localhost…";
+        const res = await apiCall("fetch_ollama_models", els.ollamaUrl.value.trim());
+        const list = res && Array.isArray(res.models) ? res.models : [];
+        if (list.length > 0) {
+          clearNode(els.ollamaSelect);
+          list.forEach((item) => {
+            const opt = document.createElement("option");
+            opt.value = item.id;
+            opt.textContent = item.label || item.id;
+            if (item.id === els.ollamaModel.value.trim()) opt.selected = true;
+            els.ollamaSelect.appendChild(opt);
+          });
+          els.ollamaSelect.classList.remove("hidden");
+          els.ollamaMeta.classList.add("live");
+          els.ollamaMeta.textContent = String(list.length) + " installed";
+        } else {
+          els.ollamaSelect.classList.add("hidden");
+          els.ollamaMeta.classList.remove("live");
+          els.ollamaMeta.textContent = "Ollama not running";
+        }
+      }
+
+      window.__clipboardSettings = {
+        applyState: applyInitialState,
+        switchSection: switchSection,
+        setProvider: function (name) { state.llm_provider = name; syncConditionalForm(); },
+        setStt: function (name) { state.stt_provider = name; syncConditionalForm(); },
+        populateGeminiModels: populateGeminiModels,
+      };
 
       document.querySelectorAll(".nav-item[data-section]").forEach((btn) => {
         btn.addEventListener("click", () => switchSection(btn.getAttribute("data-section")));
@@ -1005,44 +1282,67 @@
       document.querySelectorAll(".choice-card[data-llm]").forEach((card) => {
         card.addEventListener("click", () => {
           state.llm_provider = card.getAttribute("data-llm") || "gemini";
-          syncSelections();
+          syncConditionalForm();
         });
       });
 
       document.querySelectorAll(".seg-btn[data-stt]").forEach((btn) => {
         btn.addEventListener("click", () => {
           state.stt_provider = btn.getAttribute("data-stt") || "gemini";
-          syncSelections();
+          syncConditionalForm();
         });
       });
 
-      document.querySelectorAll(".model-chip[data-model]").forEach((chip) => {
-        chip.addEventListener("click", () => {
-          els.geminiModel.value = chip.getAttribute("data-model") || "gemini-3.5-flash-lite";
-          syncSelections();
-        });
+      els.geminiSelect.addEventListener("change", () => {
+        if (els.geminiSelect.value === CUSTOM_VALUE) {
+          els.geminiCustom.classList.remove("hidden");
+          els.geminiCustom.focus();
+        } else {
+          state.gemini_model = els.geminiSelect.value;
+          els.geminiCustom.classList.add("hidden");
+        }
       });
+
+      els.geminiCustom.addEventListener("input", () => {
+        state.gemini_model = els.geminiCustom.value.trim();
+      });
+
+      els.ollamaSelect.addEventListener("change", () => {
+        els.ollamaModel.value = els.ollamaSelect.value;
+      });
+
+      document.getElementById("btn-refresh-gemini").addEventListener("click", refreshGeminiModels);
+      document.getElementById("btn-detect-ollama").addEventListener("click", detectOllamaModels);
 
       document.querySelectorAll(".size-chip[data-size]").forEach((chip) => {
         chip.addEventListener("click", () => {
           els.whisperModel.value = chip.getAttribute("data-size") || "base.en";
-          syncSelections();
+          syncConditionalForm();
         });
       });
-
-      els.geminiModel.addEventListener("input", syncSelections);
-      els.whisperModel.addEventListener("input", syncSelections);
+      els.whisperModel.addEventListener("input", syncConditionalForm);
 
       els.silenceRange.addEventListener("input", () => {
         els.silenceInput.value = els.silenceRange.value;
         els.silenceBadge.textContent = els.silenceRange.value + "s";
       });
-
       els.silenceInput.addEventListener("input", () => {
         const val = Number(els.silenceInput.value);
         if (!Number.isNaN(val)) {
           els.silenceRange.value = String(Math.min(3.0, Math.max(0.4, val)));
           els.silenceBadge.textContent = els.silenceInput.value.trim() + "s";
+        }
+      });
+
+      els.maxdurRange.addEventListener("input", () => {
+        els.maxdurInput.value = els.maxdurRange.value;
+        els.maxdurBadge.textContent = els.maxdurRange.value + "s";
+      });
+      els.maxdurInput.addEventListener("input", () => {
+        const val = Number(els.maxdurInput.value);
+        if (!Number.isNaN(val)) {
+          els.maxdurRange.value = String(Math.min(30, Math.max(5, val)));
+          els.maxdurBadge.textContent = els.maxdurInput.value.trim() + "s";
         }
       });
 
@@ -1054,16 +1354,23 @@
         els.geminiKey.type = els.geminiKey.type === "password" ? "text" : "password";
       });
 
+      document.getElementById("btn-minimize").addEventListener("click", () => apiCall("minimize"));
       document.getElementById("btn-cancel").addEventListener("click", () => apiCall("cancel"));
       document.getElementById("btn-close").addEventListener("click", () => apiCall("cancel"));
 
       document.getElementById("btn-save").addEventListener("click", async () => {
         els.footerNote.classList.remove("error");
         els.footerNote.textContent = "Saving…";
+        const selectedModel = els.geminiSelect.value === CUSTOM_VALUE
+          ? els.geminiCustom.value.trim()
+          : els.geminiSelect.value;
+        const newKey = state.llm_provider === "gemini"
+          ? els.geminiKey.value
+          : els.geminiKeyVoice.value;
         const payload = {
           llm_provider: state.llm_provider,
           stt_provider: state.stt_provider,
-          gemini_model: els.geminiModel.value,
+          gemini_model: selectedModel || state.gemini_model,
           ollama_base_url: els.ollamaUrl.value,
           ollama_model: els.ollamaModel.value,
           whisper_model_size: els.whisperModel.value,
@@ -1071,7 +1378,8 @@
           hotkey_refine_voice: els.hkVoice.value,
           hotkey_refine_popup: els.hkPopup.value,
           silence_timeout_s: els.silenceInput.value,
-          new_gemini_api_key: els.geminiKey.value,
+          max_duration_s: els.maxdurInput.value,
+          new_gemini_api_key: newKey,
           clear_gemini_api_key: Boolean(els.clearKey.checked),
         };
         const res = await apiCall("save", payload);
@@ -1092,6 +1400,7 @@
         if (window.pywebview && window.pywebview.api) {
           const data = await apiCall("get_initial_state");
           applyInitialState(data);
+          refreshGeminiModels();
         }
       }
 

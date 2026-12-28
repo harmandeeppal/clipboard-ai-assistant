@@ -25,6 +25,7 @@
 - `P2-07`: Add `SecretStore` (OS `keyring`), `%APPDATA%` atomic user settings, and in-app `SettingsDialog`.
 - `P2-08`: Replace CustomTkinter primary surfaces with native Edge WebView2 (`pywebview`) Minimal Graphite Monochrome UI (Spotlight command bar with `Preview`/`Diff`/`Original` tabs & waveform, Tabbed Settings Studio, rounded non-activating HUD pill, resident host, CustomTkinter fallback).
 - `P2-09`: Upgrade WebView2 surfaces to **Apple Liquid Glass** with Windows 11 DWM Acrylic translucency, specular rim highlights, gliding spring-physics segmented control, iridescent AI active aura, and 1-click Gemini model selector chips (`gemini-3.5-flash-lite`, `gemini-4-hydrogen`, `gemini-4-argon`).
+- `P2-10`: Redesign Settings Studio as a plain-language conditional form (`Gemini` / `Ollama`, `Gemini` / `Google Cloud` / `Whisper`) with live Gemini model dropdown (`GET /v1beta/models`), honest backend readiness badges, working Minimize/Close window controls outside drag regions, non-always-on-top Settings window, `wait_for_window_hwnd` Acrylic reliability, and cohesive multi-size `app_icon.ico`.
 - `P3-01`: Add PyInstaller spec and automated GitHub Actions Windows x64 `.exe` release workflow with smoke tests and SHA-256 checksums.
 
 ## Engineering Debt Register
