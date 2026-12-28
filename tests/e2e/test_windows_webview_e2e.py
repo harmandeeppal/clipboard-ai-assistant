@@ -272,3 +272,72 @@ def test_unified_windows_webview_app_end_to_end(tmp_path: Path, monkeypatch: pyt
     runtime.shutdown()
     thread.join(timeout=5.0)
     assert not failures, f"Windows WebView2 GUI E2E failed: {failures}"
+
+
+@pytest.mark.gui_e2e
+@pytest.mark.skipif(
+    sys.platform != "win32" or os.environ.get("CLIPBOARD_AI_RUN_GUI_E2E") != "1",
+    reason="Set CLIPBOARD_AI_RUN_GUI_E2E=1 on Windows to run real Win32 hotkey E2E tests.",
+)
+def test_win32_hotkey_backend_registers_fires_and_detects_conflicts() -> None:
+    import ctypes
+    from ctypes import wintypes
+
+    from clipboard_ai.domain.errors import ClipboardAIError
+    from clipboard_ai.platform.win32_hotkeys import Win32HotkeyBackend
+
+    class _KeybdInput(ctypes.Structure):
+        _fields_ = [
+            ("wVk", wintypes.WORD),
+            ("wScan", wintypes.WORD),
+            ("dwFlags", wintypes.DWORD),
+            ("time", wintypes.DWORD),
+            ("dwExtraInfo", ctypes.c_size_t),
+        ]
+
+    class _InputUnion(ctypes.Union):
+        _fields_ = [("ki", _KeybdInput), ("_pad", ctypes.c_byte * 32)]
+
+    class _Input(ctypes.Structure):
+        _fields_ = [("type", wintypes.DWORD), ("u", _InputUnion)]
+
+    user32 = getattr(ctypes, "windll").user32  # noqa: B009
+
+    def _send_vk(vk: int, *, key_up: bool = False) -> None:
+        inp = _Input(type=1)
+        inp.u.ki = _KeybdInput(wVk=vk, wScan=0, dwFlags=(0x0002 if key_up else 0), time=0, dwExtraInfo=0)
+        user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_Input))
+
+    primary = Win32HotkeyBackend(modifier_release_timeout_s=0.1)
+    secondary = Win32HotkeyBackend(modifier_release_timeout_s=0.1)
+    fired = threading.Event()
+    try:
+        # 1. Default app hotkeys register cleanly (unless another local app already owns one).
+        primary.register("ctrl+alt+f9", fired.set)
+
+        # 2. Conflict detection surfaces a clear ClipboardAIError.
+        with pytest.raises(ClipboardAIError, match="already in use"):
+            secondary.register("ctrl+alt+f9", lambda: None)
+
+        # 3. Synthesized real Windows keystroke actually delivers WM_HOTKEY to the callback.
+        _send_vk(0x11)  # Ctrl down
+        _send_vk(0x12)  # Alt down
+        _send_vk(0x78)  # F9 down
+        time.sleep(0.03)
+        _send_vk(0x78, key_up=True)
+        _send_vk(0x12, key_up=True)
+        _send_vk(0x11, key_up=True)
+        assert fired.wait(timeout=3.0), "Real Win32 WM_HOTKEY callback did not fire."
+
+        # 4. Unregistering releases the combo so a second backend can bind it cleanly.
+        primary.unregister_all()
+        secondary.register("ctrl+alt+f9", lambda: None)
+        secondary.unregister_all()
+
+        # 5. Confirm all 3 default app shortcuts parse and register without error.
+        for combo in ("ctrl+alt+p", "ctrl+alt+d", "ctrl+alt+right"):
+            primary.register(combo, lambda: None)
+        primary.unregister_all()
+    finally:
+        primary.close()
+        secondary.close()

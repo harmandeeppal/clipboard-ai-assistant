@@ -40,10 +40,20 @@ if TYPE_CHECKING:
 def make_stop_key_checker(combo: str) -> Callable[[], bool]:
     """Return a polling predicate checking if ``combo`` is currently pressed.
 
-    Lazily imports ``keyboard`` and returns ``False`` safely when unavailable.
+    Uses ``GetAsyncKeyState`` directly on Windows for ``esc``/``escape`` to avoid
+    low-level ``keyboard`` hooks; falls back lazily to ``keyboard`` otherwise.
     """
+    normalized = combo.strip().lower()
 
     def _is_pressed() -> bool:
+        if normalized in {"esc", "escape"}:
+            import ctypes
+            import platform
+
+            if platform.system() == "Windows":
+                windll = getattr(ctypes, "windll", None)
+                if windll is not None:
+                    return bool(int(windll.user32.GetAsyncKeyState(0x1B)) & 0x8000)
         try:
             import keyboard
 

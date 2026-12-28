@@ -37,6 +37,80 @@ _IMAGE_ICON = 1
 _LR_LOADFROMFILE = 0x0010
 _LR_DEFAULTSIZE = 0x0040
 
+_INPUT_KEYBOARD = 1
+_KEYEVENTF_KEYUP = 0x0002
+_VK_CONTROL = 0x11
+
+
+class _KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ("wVk", wintypes.WORD),
+        ("wScan", wintypes.WORD),
+        ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ctypes.c_size_t),
+    ]
+
+
+class _INPUT_UNION(ctypes.Union):
+    _fields_ = [("ki", _KEYBDINPUT), ("_pad", ctypes.c_byte * 32)]
+
+
+class _INPUT(ctypes.Structure):
+    _fields_ = [("type", wintypes.DWORD), ("u", _INPUT_UNION)]
+
+
+def get_foreground_hwnd() -> int | None:
+    """Return the currently focused Win32 window handle, or ``None``."""
+    if not is_windows():
+        return None
+    windll: Any = getattr(ctypes, "windll", None)
+    if windll is None:
+        return None
+    try:
+        hwnd = int(windll.user32.GetForegroundWindow())
+        return hwnd if hwnd > 0 else None
+    except (AttributeError, OSError):
+        return None
+
+
+def restore_foreground_hwnd(hwnd: int | None) -> None:
+    """Restore keyboard focus to a previously captured Win32 window handle."""
+    if not is_windows() or hwnd is None or hwnd <= 0:
+        return
+    windll: Any = getattr(ctypes, "windll", None)
+    if windll is None:
+        return
+    try:
+        windll.user32.SetForegroundWindow(wintypes.HWND(hwnd))
+    except (AttributeError, OSError):
+        logger.debug("Skipping optional foreground restore.", exc_info=True)
+
+
+def send_ctrl_key(vk_code: int) -> bool:
+    """Send an atomic ``Ctrl+<vk_code>`` shortcut via Win32 ``SendInput``."""
+    if not is_windows():
+        return False
+    windll: Any = getattr(ctypes, "windll", None)
+    if windll is None:
+        return False
+    events = (
+        (_VK_CONTROL, 0),
+        (vk_code, 0),
+        (vk_code, _KEYEVENTF_KEYUP),
+        (_VK_CONTROL, _KEYEVENTF_KEYUP),
+    )
+    inputs = (_INPUT * len(events))()
+    for idx, (vk, flags) in enumerate(events):
+        inputs[idx].type = _INPUT_KEYBOARD
+        inputs[idx].u.ki = _KEYBDINPUT(wVk=vk, wScan=0, dwFlags=flags, time=0, dwExtraInfo=0)
+    try:
+        sent = int(windll.user32.SendInput(len(events), ctypes.byref(inputs), ctypes.sizeof(_INPUT)))
+        return sent == len(events)
+    except (AttributeError, OSError):
+        logger.debug("Win32 SendInput failed for ctrl+vk=%#x.", vk_code, exc_info=True)
+        return False
+
 
 class _MARGINS(ctypes.Structure):
     _fields_ = [

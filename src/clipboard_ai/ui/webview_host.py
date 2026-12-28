@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 from typing import TYPE_CHECKING, Any, Protocol
 
 from clipboard_ai.config.user_settings import default_user_settings_path
@@ -14,10 +15,12 @@ from clipboard_ai.ui.webview_command_bar import CommandBarBridge
 from clipboard_ai.ui.webview_proxies import CommandBarApiProxy, MainAppApiProxy
 from clipboard_ai.ui.win32_window import (
     apply_windows_chrome,
+    get_foreground_hwnd,
     get_primary_screen_size,
     get_window_hwnd,
     is_windows,
     move_window,
+    restore_foreground_hwnd,
     set_window_icon,
     wait_for_window_hwnd,
 )
@@ -224,6 +227,7 @@ class WebViewDesktopHost:
 
         done = threading.Event()
         holder: list[PopupSubmission] = []
+        prev_hwnd = get_foreground_hwnd()
 
         def on_finish(submission: PopupSubmission) -> None:
             if not holder:
@@ -233,6 +237,9 @@ class WebViewDesktopHost:
             def _hide_and_release() -> None:
                 self._hide(self._cmd_window)
                 self._cmd_proxy.set_bridge(None)
+                if not submission.cancelled and not submission.copy_only and prev_hwnd is not None:
+                    restore_foreground_hwnd(prev_hwnd)
+                    time.sleep(0.06)
                 done.set()
 
             _schedule_ui(_hide_and_release)
