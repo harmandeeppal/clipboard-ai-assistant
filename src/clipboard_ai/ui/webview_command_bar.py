@@ -14,7 +14,7 @@ from clipboard_ai.ui.diff import compute_diff_stats, compute_word_diff
 from clipboard_ai.ui.modern_popup import ModernCommandPopup
 from clipboard_ai.ui.presets import DEFAULT_PRESETS, PromptPreset
 from clipboard_ai.ui.web_assets import load_web_document
-from clipboard_ai.ui.win32_window import apply_windows_chrome, get_primary_screen_size, get_window_hwnd
+from clipboard_ai.ui.win32_window import apply_windows_chrome, get_primary_screen_size, get_window_hwnd, is_windows
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
@@ -257,16 +257,16 @@ class WebViewCommandPopup:
         self,
         *,
         title: str = "Clipboard AI Assistant",
-        width_px: int = 680,
-        height_px: int = 500,
+        width_px: int = 696,
+        height_px: int = 516,
         auto_listen: bool = True,
         provider_badge: str = "Gemini",
         presets: Sequence[PromptPreset] = DEFAULT_PRESETS,
         host: CommandBarHost | None = None,
     ) -> None:
         self._title = title
-        self._width_px = max(width_px, 680)
-        self._height_px = max(height_px, 500)
+        self._width_px = max(width_px, 696)
+        self._height_px = max(height_px, 516)
         self._auto_listen = auto_listen
         self._provider_badge = provider_badge
         self._presets = tuple(presets)
@@ -354,14 +354,15 @@ class WebViewCommandPopup:
             on_top=True,
             resizable=False,
             easy_drag=False,
-            background_color="#121214",
+            transparent=is_windows(),
+            background_color="#13161e",
         )
         window_holder.append(window)
 
         def on_started() -> None:
             hwnd = get_window_hwnd(window)
             if hwnd is not None:
-                apply_windows_chrome(hwnd, rounded=True, dark=True)
+                apply_windows_chrome(hwnd, rounded=True, dark=True, acrylic=True)
 
         webview.start(func=on_started, gui="edgechromium")
         return result_holder[0] if result_holder else PopupSubmission(command="", cancelled=True)

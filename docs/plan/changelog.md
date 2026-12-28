@@ -4,6 +4,10 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+### Improved (`P2-09`)
+- Upgraded WebView2 desktop UI to **Apple Liquid Glass** with real Windows 11 DWM Acrylic translucency (`DWMWA_SYSTEMBACKDROP_TYPE = 3`, `transparent=True` WebView2), luminous specular rim highlights, fully rounded capsule geometry (`22px` shells, `999px` pills), a gliding spring-physics segmented control (`Preview` / `Diff` / `Original`), and subtle Apple-Intelligence-style iridescent rim aura when listening or streaming.
+- Added 1-click **Gemini model selector chips** in Settings Studio (`gemini-3.5-flash-lite`, `gemini-4-hydrogen`, `gemini-4-argon`) while keeping verified `gemini-3.5-flash-lite` as the default.
+
 ### Added (`P2-08`)
 - Added native Edge WebView2 desktop UI (`pywebview>=6.0`, <1 MB pure wheels) in a Minimal Graphite Monochrome aesthetic with automatic CustomTkinter/Tkinter fallback:
   - Pure word-level diff engine (`src/clipboard_ai/ui/diff.py`) and offline CSS-inlining asset loader (`src/clipboard_ai/ui/web_assets.py`) with strict CSP and zero `innerHTML`.
