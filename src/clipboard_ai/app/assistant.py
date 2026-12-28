@@ -179,7 +179,7 @@ class ClipboardAssistant:
             self._emit("listening", "Listening for dictation")
             transcript = self._transcribe_once(stop_event)
             if not transcript:
-                self._emit("ready", "Ready")
+                self._emit("error", "No speech heard — check mic in Voice & Audio")
                 return self._result(
                     action_id=action_id,
                     kind=ActionKind.DICTATE,
@@ -207,7 +207,7 @@ class ClipboardAssistant:
             self._emit("processing", "Capturing selection")
             selected = self._clipboard.capture_selection()
             if not selected:
-                self._emit("ready", "Ready")
+                self._emit("error", "Highlight text first, then press Voice Refine")
                 return self._result(
                     action_id=action_id,
                     kind=ActionKind.REFINE_VOICE,
@@ -219,7 +219,7 @@ class ClipboardAssistant:
             if self._audio_refiner is not None:
                 capture = self._recorder.record(max_duration_s=self._max_recording_s, stop_event=stop_event)
                 if not capture.pcm_bytes:
-                    self._emit("ready", "Ready")
+                    self._emit("error", "No voice command heard — check mic")
                     return self._result(
                         action_id=action_id,
                         kind=ActionKind.REFINE_VOICE,
@@ -234,7 +234,7 @@ class ClipboardAssistant:
             else:
                 command = self._transcribe_once(stop_event)
                 if not command:
-                    self._emit("ready", "Ready")
+                    self._emit("error", "No voice command heard — check mic")
                     return self._result(
                         action_id=action_id,
                         kind=ActionKind.REFINE_VOICE,
@@ -266,7 +266,7 @@ class ClipboardAssistant:
 
         return self._run_guarded(ActionKind.REFINE_VOICE, _execute)
 
-    def refine_selection_with_popup(self) -> ActionResult:
+    def refine_selection_with_popup(self, *, selected_override: str | None = None) -> ActionResult:
         """Capture selection, prompt via hybrid voice+text popup, refine, and replace."""
 
         def _execute(action_id: str, started: float) -> ActionResult:
@@ -278,10 +278,13 @@ class ClipboardAssistant:
                     started=started,
                     message="Command popup is not configured.",
                 )
-            self._emit("processing", "Capturing selection")
-            selected = self._clipboard.capture_selection()
+            if selected_override is not None and selected_override.strip():
+                selected: str | None = selected_override.strip()
+            else:
+                self._emit("processing", "Capturing selection")
+                selected = self._clipboard.capture_selection()
             if not selected:
-                self._emit("ready", "Ready")
+                self._emit("error", "Highlight text first, then press Command Bar")
                 return self._result(
                     action_id=action_id,
                     kind=ActionKind.REFINE_POPUP,
@@ -321,7 +324,7 @@ class ClipboardAssistant:
                 self._emit("processing", "Refining text")
                 refined = self._llm.refine_text(text=selected, command=command)
 
-            if submission.copy_only:
+            if submission.copy_only or selected_override is not None:
                 self._emit("ready", "Output copied")
                 self._clipboard.insert_text(refined)
                 msg = f"Copied {len(refined)} refined characters."

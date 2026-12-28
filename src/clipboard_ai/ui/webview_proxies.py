@@ -152,10 +152,15 @@ class MainAppApiProxy:
         bridge = self.current()
         return bridge.toggle_pause() if bridge is not None else {"ok": False, "paused": False}
 
-    def open_command_bar(self) -> None:
+    def open_command_bar(self, sample_text: str = "") -> None:
         """Open the Spotlight command bar overlay."""
         if (bridge := self.current()) is not None:
-            bridge.open_command_bar()
+            bridge.open_command_bar(sample_text)
+
+    def test_microphone(self, device_index: str = "") -> dict[str, Any]:
+        """Run a short in-memory microphone level check."""
+        bridge = self.current()
+        return bridge.test_microphone(device_index) if bridge is not None else {"ok": False, "error": "Not ready."}
 
     def undo_last(self) -> None:
         """Undo the most recent clipboard replacement."""

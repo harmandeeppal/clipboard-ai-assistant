@@ -34,6 +34,7 @@ class SettingsFormValues:
     hotkey_refine_popup: str
     silence_timeout_s: str
     max_duration_s: str | None = None
+    input_device_index: str | None = None
     new_gemini_api_key: str = ""
     clear_gemini_api_key: bool = False
 
@@ -76,6 +77,15 @@ class SettingsFormController:
                 audio_overrides["max_duration_s"] = float(values.max_duration_s.strip())
             except ValueError as exc:
                 raise ConfigError("Max recording duration must be a valid number.") from exc
+        if values.input_device_index is not None:
+            raw_dev = values.input_device_index.strip().lower()
+            if not raw_dev or raw_dev == "default":
+                audio_overrides["input_device_index"] = None
+            else:
+                try:
+                    audio_overrides["input_device_index"] = int(raw_dev)
+                except ValueError as exc:
+                    raise ConfigError("Input microphone selection must be a valid device index.") from exc
 
         overrides: dict[str, Any] = {
             "llm_provider": values.llm_provider.strip().lower(),

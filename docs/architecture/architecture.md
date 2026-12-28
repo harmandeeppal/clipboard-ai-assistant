@@ -7,11 +7,11 @@
 | Package | Responsibility | External dependencies |
 |---|---|---|
 | `clipboard_ai.domain` | Frozen models, enums, exception hierarchy, `Protocol` interfaces | stdlib only |
-| `clipboard_ai.config` | Typed config dataclasses, `schema_version` & range validation, env lookup | `python-dotenv` (optional at load) |
-| `clipboard_ai.providers` | URL safety guard, retry backoff, shared XML prompt framing, Gemini & Ollama REST clients, Google STT adapter, offline mocks | `requests`, lazy `google-cloud-speech` |
-| `clipboard_ai.platform` | Audio recording, clipboard capture/restore, global hotkey registration | lazy `pyaudio`, `pyperclip`, `keyboard` |
-| `clipboard_ai.ui` | Pure `PopupSessionState`, `TkinterCommandPopup`, `SystemTrayController` / `NullTrayController` | lazy `tkinter`, `pystray`, `Pillow` |
-| `clipboard_ai.app` | Secret-redacting logging, `ClipboardAssistant` orchestrator, composition root (`factory.py`), CLI | stdlib + internal packages |
+| `clipboard_ai.config` | Typed config dataclasses, `schema_version` & range validation, OS Keyring `SecretStore`, atomic per-user `settings.json`, env lookup | `python-dotenv`, lazy `keyring` |
+| `clipboard_ai.providers` | URL safety guard, retry backoff, shared XML prompt framing, Gemini LLM/STT/1-hop audio refiner, live model catalog, Ollama REST client, Whisper STT, Google STT, offline mocks | `requests`, lazy `google-cloud-speech`, lazy `faster-whisper` |
+| `clipboard_ai.platform` | Thread-safe audio recording + mic enumeration/probing (`_PORTAUDIO_LOCK`), clipboard capture/restore, native Win32 `RegisterHotKey` backend + non-Windows fallback | lazy `pyaudio`, `pyperclip`, `keyboard`; Win32 `ctypes` on Windows |
+| `clipboard_ai.ui` | Unified WebView2 Desktop Studio (`settings.html`, `command_bar.html`, `hud.html`), word-level diff, offline CSP asset loader, Win32 Acrylic & `SendInput` helpers, CustomTkinter/Tkinter fallbacks, System Tray | lazy `pywebview`, `customtkinter`, `tkinter`, `pystray`, `Pillow` |
+| `clipboard_ai.app` | Secret-redacting rotating logging, `ClipboardAssistant` orchestrator, `LiveAppController` hot-reload runtime, composition root (`factory.py`), CLI | stdlib + internal packages |
 
 ## Dependency Direction
 
@@ -67,4 +67,10 @@ sequenceDiagram
 
 1. **Static defaults:** `config/default_config.json` (`schema_version: 1`)
 2. **Environment overrides:** `.env` (loaded via `python-dotenv` when present) and OS environment variables (`GEMINI_API_KEY`, `GOOGLE_APPLICATION_CREDENTIALS`, `CLIPBOARD_AI_GEMINI_MODEL`, `CLIPBOARD_AI_LOG_LEVEL`)
-3. **CLI flags:** `--config`, `--demo`, `--check-config`, `--refine-text`, `--command`, `--mock`, `--no-tray`
+3. **Per-user settings & OS Keyring:** `%APPDATA%/ClipboardAIAssistant/settings.json` (or `XDG_CONFIG_HOME` on Linux/macOS) for non-secret overrides, with OS Keyring (`keyring`) taking precedence for `GEMINI_API_KEY`
+4. **CLI flags:** `--config`, `--demo`, `--check-config`, `--refine-text`, `--command`, `--provider`, `--stt-provider`, `--settings`, `--mock`, `--no-tray`, `--no-hud`
+
+## CI/CD Pipeline
+
+- **`.github/workflows/test-suite.yml` (`contents: read`):** 4-cell OS/Python matrix (`ubuntu-latest`/`windows-latest` x `3.12`/`3.13`: `ruff`, `mypy src`, `pytest -v`, `--demo`) plus **`Windows WebView2 GUI E2E`** (`tests/e2e/test_windows_webview_e2e.py`).
+- **`.github/workflows/release-windows.yml`:** **`Build & Test Windows Installer`** builds windowless `ClipboardAIAssistant.exe` + Inno Setup `ClipboardAIAssistant-Setup.exe` and runs `tools/packaging/verify_windows_bundle.ps1` end-to-end on every PR/push to `dev` and `main`. A separate tag-only `publish-release` job (`contents: write`) attaches assets to GitHub Releases on `v*` tags after owner sign-off.

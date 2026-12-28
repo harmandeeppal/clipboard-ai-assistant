@@ -204,11 +204,19 @@ def _parse_audio(raw: Mapping[str, Any]) -> AudioConfig:
     silence_threshold_rms = (
         _require_number(section, "silence_threshold_rms", section_name="audio", minimum=0.0)
         if "silence_threshold_rms" in section
-        else 300.0
+        else 120.0
     )
     min_speech_ms = (
         _require_int(section, "min_speech_ms", section_name="audio", minimum=0) if "min_speech_ms" in section else 250
     )
+    raw_device = section.get("input_device_index")
+    input_device_index: int | None
+    if raw_device is None:
+        input_device_index = None
+    elif isinstance(raw_device, bool) or not isinstance(raw_device, int) or raw_device < 0:
+        raise ConfigError("Config 'audio.input_device_index' must be a non-negative integer or null.")
+    else:
+        input_device_index = raw_device
     return AudioConfig(
         sample_rate_hz=_require_int(section, "sample_rate_hz", section_name="audio", minimum=8000),
         channels=_require_int(section, "channels", section_name="audio", minimum=1),
@@ -218,6 +226,7 @@ def _parse_audio(raw: Mapping[str, Any]) -> AudioConfig:
         no_speech_timeout_s=no_speech_timeout_s,
         silence_threshold_rms=silence_threshold_rms,
         min_speech_ms=min_speech_ms,
+        input_device_index=input_device_index,
     )
 
 
