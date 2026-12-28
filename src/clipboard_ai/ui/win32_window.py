@@ -12,7 +12,9 @@ logger = logging.getLogger(__name__)
 
 _DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 _DWMWA_WINDOW_CORNER_PREFERENCE = 33
+_DWMWA_SYSTEMBACKDROP_TYPE = 38
 _DWMWCP_ROUND = 2
+_DWMSBT_TRANSIENTWINDOW = 3
 
 _GWL_EXSTYLE = -20
 _WS_EX_TOOLWINDOW = 0x00000080
@@ -23,6 +25,15 @@ _SWP_NOMOVE = 0x0002
 _SWP_NOZORDER = 0x0004
 _SWP_NOACTIVATE = 0x0010
 _SWP_FRAMECHANGED = 0x0020
+
+
+class _MARGINS(ctypes.Structure):
+    _fields_ = [
+        ("cxLeftWidth", ctypes.c_int),
+        ("cxRightWidth", ctypes.c_int),
+        ("cyTopHeight", ctypes.c_int),
+        ("cyBottomHeight", ctypes.c_int),
+    ]
 
 
 def is_windows() -> bool:
@@ -72,6 +83,7 @@ def apply_windows_chrome(
     *,
     rounded: bool = True,
     dark: bool = True,
+    acrylic: bool = False,
     no_activate: bool = False,
     tool_window: bool = False,
     pill_radius_px: int | None = None,
@@ -110,6 +122,16 @@ def apply_windows_chrome(
                 _DWMWA_WINDOW_CORNER_PREFERENCE,
                 ctypes.byref(corner_val),
                 ctypes.sizeof(corner_val),
+            )
+        if acrylic:
+            margins = _MARGINS(-1, -1, -1, -1)
+            dwmapi.DwmExtendFrameIntoClientArea(wintypes.HWND(hwnd), ctypes.byref(margins))
+            backdrop_val = wintypes.DWORD(_DWMSBT_TRANSIENTWINDOW)
+            dwmapi.DwmSetWindowAttribute(
+                wintypes.HWND(hwnd),
+                _DWMWA_SYSTEMBACKDROP_TYPE,
+                ctypes.byref(backdrop_val),
+                ctypes.sizeof(backdrop_val),
             )
 
         if no_activate or tool_window:

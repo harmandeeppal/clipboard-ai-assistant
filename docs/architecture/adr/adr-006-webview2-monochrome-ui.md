@@ -27,3 +27,7 @@ Adopt **native OS WebView** via `pywebview` (backed by Windows' pre-installed Mi
 
 - Delivers Raycast/Spotlight-grade aesthetics, 60 fps animations, and crisp DPI scaling with <1 MB added dependencies and zero Node.js build step.
 - Keeps Clean Architecture intact: diffing, asset loading, `CommandBarBridge`, and `SettingsBridge` remain 100% unit-testable offline.
+
+## Addendum (`P2-09` — Apple Liquid Glass)
+
+Upgraded the initial matte graphite WebView2 theme to **Apple Liquid Glass**: transparent WebView2 surfaces backed by Windows 11 DWM Acrylic (`DWMWA_SYSTEMBACKDROP_TYPE = 3` + `DwmExtendFrameIntoClientArea`), luminous specular rim highlights, rounded capsule geometry (`22px` shells, `999px` pills), a gliding spring-physics segmented pill indicator (`Preview` / `Diff` / `Original`), subtle iridescent rim aura during active listening/streaming, and 1-click Gemini model selector chips (`gemini-3.5-flash-lite`, `gemini-4-hydrogen`, `gemini-4-argon`).

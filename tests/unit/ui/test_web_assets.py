@@ -11,7 +11,8 @@ def test_loads_self_contained_html_with_csp_and_tokens(name: str) -> None:
     html = load_web_document(name)
     assert "Content-Security-Policy" in html
     assert "default-src 'none'" in html
-    assert "--bg-canvas: #121214" in html
+    assert "--glass-shell:" in html
+    assert "backdrop-filter:" in html
     assert "/*__INLINE_TOKENS_CSS__*/" not in html
     assert "innerHTML" not in html
 

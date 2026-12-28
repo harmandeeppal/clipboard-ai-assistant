@@ -12,7 +12,7 @@ from clipboard_ai.domain.models import PopupSubmission
 from clipboard_ai.ui.web_assets import load_web_document
 from clipboard_ai.ui.webview_command_bar import CommandBarBridge
 from clipboard_ai.ui.webview_settings import SettingsBridge
-from clipboard_ai.ui.win32_window import apply_windows_chrome, get_primary_screen_size, get_window_hwnd
+from clipboard_ai.ui.win32_window import apply_windows_chrome, get_primary_screen_size, get_window_hwnd, is_windows
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
@@ -286,7 +286,8 @@ class WebViewDesktopHost:
 
         screen_w, screen_h = get_primary_screen_size()
 
-        cmd_w, cmd_h = 680, 500
+        cmd_w, cmd_h = 696, 516
+        use_transparent = is_windows()
         self._cmd_window = webview.create_window(
             self._title,
             html=load_web_document("command_bar.html"),
@@ -300,10 +301,11 @@ class WebViewDesktopHost:
             hidden=True,
             resizable=False,
             easy_drag=False,
-            background_color="#121214",
+            transparent=use_transparent,
+            background_color="#13161e",
         )
 
-        hud_w, hud_h = 296, 44
+        hud_w, hud_h = 308, 46
         self._hud_window = webview.create_window(
             f"{self._title} HUD",
             html=load_web_document("hud.html"),
@@ -314,13 +316,15 @@ class WebViewDesktopHost:
             y=max(0, screen_h - 96),
             frameless=True,
             on_top=True,
+            focus=False,
             hidden=True,
             resizable=False,
             easy_drag=False,
-            background_color="#141417",
+            transparent=use_transparent,
+            background_color="#12151d",
         )
 
-        set_w, set_h = 740, 600
+        set_w, set_h = 760, 610
         self._settings_window = webview.create_window(
             f"{self._title} — Settings",
             html=load_web_document("settings.html"),
@@ -334,23 +338,25 @@ class WebViewDesktopHost:
             hidden=True,
             resizable=False,
             easy_drag=False,
-            background_color="#121214",
+            transparent=use_transparent,
+            background_color="#13161e",
         )
 
         def on_started() -> None:
             for win in (self._cmd_window, self._settings_window):
                 hwnd = get_window_hwnd(win)
                 if hwnd is not None:
-                    apply_windows_chrome(hwnd, rounded=True, dark=True)
+                    apply_windows_chrome(hwnd, rounded=True, dark=True, acrylic=True)
             hud_hwnd = get_window_hwnd(self._hud_window)
             if hud_hwnd is not None:
                 apply_windows_chrome(
                     hud_hwnd,
                     rounded=True,
                     dark=True,
+                    acrylic=True,
                     no_activate=True,
                     tool_window=True,
-                    pill_radius_px=22,
+                    pill_radius_px=23,
                     exact_size=(hud_w, hud_h),
                 )
             self._ready.set()

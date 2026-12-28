@@ -8,19 +8,72 @@
     /*__INLINE_TOKENS_CSS__*/
 
     .shell {
+      position: relative;
       display: flex;
       flex-direction: column;
       width: 100%;
       height: 100%;
+      border-radius: var(--radius-xl);
       background:
-        radial-gradient(620px 180px at 50% -40px, rgba(255, 255, 255, 0.045), transparent 65%),
-        var(--bg-canvas);
-      border: 1px solid var(--border-strong);
-      border-radius: 12px;
-      box-shadow: var(--shadow-inset-top);
-      padding: 14px 18px 14px;
+        linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 34%, rgba(255, 255, 255, 0.0) 62%, rgba(255, 255, 255, 0.06) 100%),
+        var(--glass-shell);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-rim);
+      box-shadow: var(--glass-specular);
+      padding: 15px 18px 15px;
       gap: 11px;
       overflow: hidden;
+      animation: glass-enter 220ms var(--ease-fluid);
+    }
+
+    /* Subtle Apple Intelligence iridescent rim glow while listening or streaming */
+    .shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.6px;
+      background: linear-gradient(
+        130deg,
+        rgba(125, 211, 252, 0.78),
+        rgba(196, 181, 253, 0.78),
+        rgba(249, 168, 212, 0.72),
+        rgba(125, 211, 252, 0.78)
+      );
+      background-size: 260% 260%;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 280ms var(--ease-fluid);
+      animation: aura-shift 4.5s ease-in-out infinite;
+    }
+
+    .shell.is-active-ai::before {
+      opacity: 1;
+    }
+
+    .shell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(520px 140px at 50% -24px, rgba(167, 139, 250, 0.22), rgba(125, 211, 252, 0.08) 48%, transparent 72%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 300ms var(--ease-fluid);
+    }
+
+    .shell.is-active-ai::after {
+      opacity: 1;
+    }
+
+    /* Keep real UI above decorative pseudo-elements */
+    .topbar, .command-well, .presets-row, .output-card, .footer {
+      position: relative;
+      z-index: 1;
     }
 
     /* Header */
@@ -29,23 +82,24 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      min-height: 26px;
+      min-height: 28px;
       flex-shrink: 0;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       min-width: 0;
     }
 
     .brand-icon {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      background: var(--text-primary);
-      color: var(--accent-fg);
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      box-shadow: var(--btn-primary-glow);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -53,9 +107,9 @@
     }
 
     .brand-title {
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 600;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.02em;
       color: var(--text-primary);
       white-space: nowrap;
     }
@@ -70,7 +124,7 @@
 
     .selection-meta {
       font-size: 11.5px;
-      color: var(--text-muted);
+      color: var(--text-secondary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -87,11 +141,12 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: var(--radius-pill);
-      background: var(--bg-surface);
-      border: 1px solid var(--border-default);
-      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
+      color: var(--text-primary);
       font-size: 11px;
       font-weight: 500;
       white-space: nowrap;
@@ -100,76 +155,77 @@
 
     .provider-pill::before {
       content: "";
-      width: 5px;
-      height: 5px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: var(--ok);
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.72);
     }
 
     .icon-close {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.10);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: var(--text-muted);
-      transition: background var(--transition-fast), color var(--transition-fast);
+      color: var(--text-secondary);
+      transition: background var(--t-fast), color var(--t-fast), transform var(--t-spring);
     }
 
     .icon-close:hover {
-      background: var(--bg-surface-hover);
+      background: rgba(255, 255, 255, 0.14);
       color: var(--text-primary);
+      transform: scale(1.04);
     }
 
-    /* Spotlight command input well */
+    /* Spotlight glass command well */
     .command-well {
       display: flex;
       align-items: center;
       gap: 10px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-default);
+      background: var(--glass-well);
+      border: 1px solid var(--glass-rim-subtle);
       border-radius: var(--radius-lg);
-      padding: 8px 10px 8px 10px;
-      box-shadow: var(--shadow-inset-top);
-      transition: border-color var(--transition-fast), background var(--transition-fast);
+      padding: 8px 10px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 2px 10px rgba(0, 0, 0, 0.18);
+      transition: border-color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast);
       flex-shrink: 0;
     }
 
     .command-well:focus-within {
-      border-color: var(--border-focus);
-      background: #1b1b1f;
-    }
-
-    .command-well.is-listening {
-      border-color: rgba(255, 255, 255, 0.34);
-      background: #1c1c21;
+      border-color: var(--glass-rim-focus);
+      background: rgba(12, 15, 22, 0.52);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 3px rgba(255, 255, 255, 0.06);
     }
 
     .mic-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-secondary);
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
+      color: var(--text-primary);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+      transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-spring);
     }
 
     .mic-btn:hover:not(:disabled) {
-      background: var(--bg-surface-hover);
-      color: var(--text-primary);
-      border-color: var(--border-default);
+      background: var(--glass-card-hover);
+      border-color: var(--glass-rim);
+      transform: scale(1.05);
     }
 
     .mic-btn.active {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.3);
-      color: var(--text-primary);
+      background: linear-gradient(135deg, rgba(125, 211, 252, 0.26), rgba(196, 181, 253, 0.26));
+      border-color: rgba(255, 255, 255, 0.42);
+      box-shadow: 0 0 16px rgba(167, 139, 250, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
     }
 
     .command-input {
@@ -180,10 +236,10 @@
       resize: none;
       background: transparent;
       color: var(--text-primary);
-      font-size: 14.5px;
+      font-size: 15px;
       font-weight: 400;
       line-height: 1.4;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
       height: 22px;
       max-height: 60px;
       padding: 0;
@@ -199,25 +255,27 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 30px;
-      padding: 0 11px;
-      border-radius: 8px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-default);
+      height: 32px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
       color: var(--text-primary);
       font-size: 12px;
       font-weight: 500;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: background var(--transition-fast), border-color var(--transition-fast);
+      transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-spring);
     }
 
     .preview-trigger:hover:not(:disabled) {
-      background: var(--bg-surface-hover);
-      border-color: var(--border-strong);
+      background: var(--glass-card-hover);
+      border-color: var(--glass-rim);
+      transform: translateY(-0.5px);
     }
 
-    /* Preset pills row — all 5 fit cleanly on a single row */
+    /* Liquid Glass preset capsules */
     .presets-row {
       display: flex;
       align-items: center;
@@ -230,54 +288,59 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 28px;
-      padding: 0 8.5px;
+      height: 30px;
+      padding: 0 10px;
       border-radius: var(--radius-pill);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
+      background: var(--glass-card);
+      border: 1px solid var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
       color: var(--text-secondary);
       font-size: 11.5px;
       font-weight: 500;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-spring);
     }
 
     .preset-chip:hover {
-      background: var(--bg-surface);
-      border-color: var(--border-default);
+      background: var(--glass-card-hover);
+      border-color: var(--glass-rim);
       color: var(--text-primary);
+      transform: translateY(-0.5px);
     }
 
     .preset-chip.active {
-      background: var(--bg-surface-active);
-      border-color: var(--border-focus);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.10));
+      border-color: var(--glass-rim-top);
       color: var(--text-primary);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 12px rgba(0, 0, 0, 0.18);
     }
 
     .preset-chip .kbd {
       height: 15px;
       min-width: 15px;
-      padding: 0 3.5px;
+      padding: 0 4px;
       font-size: 9.5px;
       color: var(--text-muted);
+      border-radius: 5px;
     }
 
     .preset-chip.active .kbd {
-      color: var(--text-secondary);
-      border-color: rgba(255, 255, 255, 0.2);
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.26);
     }
 
-    /* Output card with segmented tabs */
+    /* Output frosted glass card */
     .output-card {
       flex: 1;
       min-height: 0;
       display: flex;
       flex-direction: column;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-default);
+      background: rgba(12, 14, 21, 0.42);
+      border: 1px solid var(--glass-rim-subtle);
       border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-inset-top);
+      box-shadow: var(--glass-specular-soft);
       overflow: hidden;
     }
 
@@ -287,29 +350,48 @@
       justify-content: space-between;
       gap: 10px;
       padding: 8px 12px;
-      border-bottom: 1px solid var(--border-subtle);
-      background: rgba(255, 255, 255, 0.015);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
       flex-shrink: 0;
     }
 
+    /* Gliding spring-physics segmented pill control */
     .segmented {
+      position: relative;
       display: inline-flex;
       align-items: center;
-      padding: 2px;
-      border-radius: 8px;
-      background: #0e0e11;
-      border: 1px solid var(--border-subtle);
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-control);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       gap: 2px;
     }
 
+    .seg-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: 64px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.11));
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 2px 8px rgba(0, 0, 0, 0.24);
+      pointer-events: none;
+      transition: transform var(--t-spring), width var(--t-spring);
+      will-change: transform, width;
+    }
+
     .seg-tab {
+      position: relative;
+      z-index: 1;
       height: 24px;
-      padding: 0 11px;
-      border-radius: 6px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
       font-size: 11.5px;
       font-weight: 500;
       color: var(--text-muted);
-      transition: background var(--transition-fast), color var(--transition-fast);
+      transition: color var(--t-fast);
       white-space: nowrap;
     }
 
@@ -318,9 +400,8 @@
     }
 
     .seg-tab.active {
-      background: var(--bg-surface-hover);
       color: var(--text-primary);
-      box-shadow: var(--shadow-inset-top);
+      font-weight: 600;
     }
 
     .status-pill {
@@ -331,8 +412,6 @@
       font-weight: 500;
       color: var(--text-secondary);
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .status-dot {
@@ -343,16 +422,20 @@
       flex-shrink: 0;
     }
 
-    .status-dot.ready { background: var(--ok); }
-    .status-dot.streaming { background: var(--text-primary); animation: pulse-dot 1s ease-in-out infinite; }
-    .status-dot.listening { background: var(--text-primary); animation: pulse-dot 0.8s ease-in-out infinite; }
-    .status-dot.error { background: var(--err); }
+    .status-dot.ready { background: var(--ok); box-shadow: 0 0 8px rgba(52, 211, 153, 0.72); }
+    .status-dot.streaming { background: #c4b5fd; box-shadow: 0 0 10px rgba(196, 181, 253, 0.85); animation: pulse-dot 0.9s ease-in-out infinite; }
+    .status-dot.listening { background: #7dd3fc; box-shadow: 0 0 10px rgba(125, 211, 252, 0.85); animation: pulse-dot 0.8s ease-in-out infinite; }
+    .status-dot.error { background: var(--err); box-shadow: 0 0 8px rgba(251, 113, 133, 0.72); }
 
     .diff-badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      margin-left: 6px;
+      margin-left: 4px;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.10);
       font-family: var(--font-mono);
       font-size: 10.5px;
     }
@@ -382,80 +465,83 @@
       color: var(--text-secondary);
     }
 
+    .text-content.is-diff {
+      line-height: 1.85;
+    }
+
     .stream-caret {
       display: inline-block;
       width: 2px;
-      height: 14px;
+      height: 15px;
       margin-left: 2px;
       vertical-align: -2px;
-      background: var(--text-primary);
-      border-radius: 1px;
-      animation: blink-caret 0.9s steps(1) infinite;
+      background: linear-gradient(180deg, #e0f2fe, #ddd6fe);
+      border-radius: 2px;
+      animation: blink-caret 0.85s steps(1) infinite;
     }
 
     .shimmer-stack {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding-top: 4px;
+      gap: 11px;
+      padding-top: 6px;
     }
 
     .shimmer-line {
       height: 11px;
-      border-radius: 5px;
+      border-radius: 99px;
       background: linear-gradient(
         90deg,
-        rgba(255, 255, 255, 0.05) 0%,
-        rgba(255, 255, 255, 0.14) 50%,
-        rgba(255, 255, 255, 0.05) 100%
+        rgba(255, 255, 255, 0.06) 0%,
+        rgba(196, 181, 253, 0.22) 50%,
+        rgba(255, 255, 255, 0.06) 100%
       );
       background-size: 220% 100%;
-      animation: shimmer 1.3s ease-in-out infinite;
+      animation: shimmer 1.25s ease-in-out infinite;
     }
 
+    /* Translucent listening orb */
     .listening-banner {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       height: 100%;
-      gap: 12px;
+      gap: 13px;
       text-align: center;
-      color: var(--text-secondary);
     }
 
     .listening-orb {
-      width: 56px;
-      height: 56px;
+      position: relative;
+      width: 68px;
+      height: 68px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background:
+        radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.26), rgba(167, 139, 250, 0.14) 55%, rgba(125, 211, 252, 0.08) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow:
+        0 0 28px rgba(167, 139, 250, 0.28),
+        0 0 46px rgba(125, 211, 252, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.52);
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
     .listening-orb .waveform {
-      height: 22px;
+      height: 24px;
       gap: 3.5px;
     }
 
     .listening-orb .waveform span {
-      width: 2.5px;
-    }
-
-    @keyframes eq-wave-lg {
-      0%, 100% { height: 6px; opacity: 0.5; }
-      50% { height: 22px; opacity: 1; }
-    }
-
-    .listening-orb .waveform span {
+      width: 2.6px;
       animation-name: eq-wave-lg;
     }
 
     .listening-title {
-      font-size: 13.5px;
-      font-weight: 500;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
       color: var(--text-primary);
     }
 
@@ -464,40 +550,37 @@
       color: var(--text-muted);
     }
 
-    /* Word-level diff spans */
+    /* Word-level glass diff pills */
     .diff-ins {
       background: var(--ok-bg);
       color: var(--ok-text);
-      border-radius: 4px;
-      padding: 1px 3px;
+      border-radius: 5px;
+      padding: 1px 4px;
       margin: 0 1px;
+      box-shadow: inset 0 1px 0 rgba(134, 239, 172, 0.22);
     }
 
     .diff-del {
       background: var(--err-bg);
       color: var(--err-text);
-      border-radius: 4px;
-      padding: 1px 3px;
+      border-radius: 5px;
+      padding: 1px 4px;
       margin: 0 1px;
       text-decoration: line-through;
-      text-decoration-color: rgba(248, 113, 113, 0.72);
-    }
-
-    .text-content.is-diff {
-      line-height: 1.82;
+      text-decoration-color: rgba(253, 164, 175, 0.72);
     }
 
     .error-inline {
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
       background: var(--err-bg);
       border: 1px solid var(--err-border);
       color: var(--err-text);
       font-size: 12px;
     }
 
-    /* Footer */
+    /* Capsule footer */
     .footer {
       display: flex;
       align-items: center;
@@ -517,17 +600,17 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 8px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
       font-size: 12px;
       font-weight: 500;
       white-space: nowrap;
-      transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform 80ms ease;
+      transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-spring);
     }
 
     .btn:active:not(:disabled) {
-      transform: translateY(0.5px);
+      transform: scale(0.97);
     }
 
     .btn-ghost {
@@ -537,44 +620,48 @@
     }
 
     .btn-ghost:hover:not(:disabled) {
-      background: var(--bg-surface);
+      background: var(--glass-card);
       color: var(--text-primary);
-      border-color: var(--border-subtle);
+      border-color: var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
     }
 
     .btn-secondary {
-      background: var(--bg-surface);
+      background: var(--glass-card);
       color: var(--text-primary);
-      border: 1px solid var(--border-default);
+      border: 1px solid var(--glass-rim-subtle);
+      box-shadow: var(--glass-specular-soft);
     }
 
     .btn-secondary:hover:not(:disabled) {
-      background: var(--bg-surface-hover);
-      border-color: var(--border-strong);
+      background: var(--glass-card-hover);
+      border-color: var(--glass-rim);
     }
 
     .btn-primary {
-      background: var(--accent-bg);
-      color: var(--accent-fg);
-      border: 1px solid #ffffff;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: var(--btn-primary-glow);
       font-weight: 600;
-      padding: 0 14px;
+      padding: 0 16px;
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: var(--accent-bg-hover);
+      transform: translateY(-0.5px);
+      box-shadow: 0 4px 18px rgba(255, 255, 255, 0.28), inset 0 1px 0 #ffffff;
     }
 
     .btn-primary .kbd {
-      background: rgba(9, 9, 11, 0.1);
-      border-color: rgba(9, 9, 11, 0.18);
-      color: #18181b;
+      background: rgba(11, 13, 20, 0.09);
+      border-color: rgba(11, 13, 20, 0.16);
+      box-shadow: none;
+      color: #111827;
     }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <!-- Top bar -->
+  <div class="shell" id="shell">
     <div class="topbar pywebview-drag-region">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
@@ -589,14 +676,13 @@
       <div class="topbar-right no-drag">
         <span class="provider-pill" id="provider-pill">Gemini · 1-Hop</span>
         <button class="icon-close" id="btn-close" title="Close (Esc)" aria-label="Close">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>
         </button>
       </div>
     </div>
 
-    <!-- Command input well -->
     <div class="command-well" id="command-well">
       <button class="mic-btn" id="btn-mic" title="Toggle voice input (Ctrl+L)" aria-label="Toggle voice input">
         <svg id="mic-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -615,20 +701,19 @@
         autofocus
       ></textarea>
       <button class="preview-trigger" id="btn-preview" title="Generate live preview">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="5 3 19 12 5 21 5 3" />
         </svg>
         <span>Preview</span>
       </button>
     </div>
 
-    <!-- Preset chips -->
     <div class="presets-row" id="presets-row"></div>
 
-    <!-- Output card -->
     <div class="output-card">
       <div class="card-header">
-        <div class="segmented" role="tablist">
+        <div class="segmented" id="segmented-tabs" role="tablist">
+          <span class="seg-thumb" id="seg-thumb"></span>
           <button class="seg-tab active" data-tab="preview" role="tab">Preview</button>
           <button class="seg-tab" data-tab="diff" role="tab">Diff</button>
           <button class="seg-tab" data-tab="original" role="tab">Original</button>
@@ -642,7 +727,6 @@
       <div class="card-body" id="card-body"></div>
     </div>
 
-    <!-- Footer actions -->
     <div class="footer">
       <div class="footer-left">
         <button class="btn btn-ghost" id="btn-listen">
@@ -686,6 +770,7 @@
       let lastState = null;
 
       const els = {
+        shell: document.getElementById("shell"),
         selectionMeta: document.getElementById("selection-meta"),
         providerPill: document.getElementById("provider-pill"),
         commandWell: document.getElementById("command-well"),
@@ -695,6 +780,7 @@
         micWave: document.getElementById("mic-wave"),
         btnPreview: document.getElementById("btn-preview"),
         presetsRow: document.getElementById("presets-row"),
+        segThumb: document.getElementById("seg-thumb"),
         statusDot: document.getElementById("status-dot"),
         statusText: document.getElementById("status-text"),
         diffBadge: document.getElementById("diff-badge"),
@@ -721,6 +807,14 @@
         }
       }
 
+      function updateSegThumb() {
+        const activeBtn = document.querySelector(".seg-tab.active");
+        if (!activeBtn || !els.segThumb) return;
+        const offsetX = activeBtn.offsetLeft - 3;
+        els.segThumb.style.width = String(activeBtn.offsetWidth) + "px";
+        els.segThumb.style.transform = "translateX(" + String(offsetX) + "px)";
+      }
+
       function renderPresets(state) {
         clearNode(els.presetsRow);
         (state.presets || []).forEach((preset) => {
@@ -736,9 +830,7 @@
             kbd.textContent = "Alt+" + String(preset.shortcut_index);
             btn.appendChild(kbd);
           }
-          btn.addEventListener("click", () => {
-            apiCall("select_preset", preset.id);
-          });
+          btn.addEventListener("click", () => apiCall("select_preset", preset.id));
           els.presetsRow.appendChild(btn);
         });
       }
@@ -760,7 +852,7 @@
         }
         if (state.phase === "streaming") {
           els.statusDot.classList.add("streaming");
-          els.statusText.textContent = "Streaming refinement...";
+          els.statusText.textContent = "Streaming refinement…";
           return;
         }
         if (state.phase === "preview" && state.preview_text) {
@@ -804,7 +896,7 @@
 
           const sub = document.createElement("div");
           sub.className = "listening-sub";
-          sub.textContent = "Stops automatically after silence, or press Ctrl+L to stop";
+          sub.textContent = "Stops automatically after silence, or press Ctrl+L";
 
           wrap.appendChild(orb);
           wrap.appendChild(title);
@@ -845,7 +937,6 @@
           return;
         }
 
-        // Preview tab
         if (state.phase === "streaming" && !state.preview_text) {
           const stack = document.createElement("div");
           stack.className = "shimmer-stack";
@@ -892,6 +983,8 @@
         }
 
         const listening = Boolean(state.is_listening);
+        const activeAi = listening || state.phase === "streaming";
+        els.shell.classList.toggle("is-active-ai", activeAi);
         els.commandWell.classList.toggle("is-listening", listening);
         els.micBtn.classList.toggle("active", listening);
         els.micSvg.style.display = listening ? "none" : "block";
@@ -908,6 +1001,7 @@
         document.querySelectorAll(".seg-tab").forEach((el) => {
           el.classList.toggle("active", el.getAttribute("data-tab") === currentTab);
         });
+        updateSegThumb();
 
         renderPresets(state);
         renderStatus(state);
@@ -916,24 +1010,22 @@
 
       function setTab(tabName) {
         currentTab = tabName;
+        document.querySelectorAll(".seg-tab").forEach((el) => {
+          el.classList.toggle("active", el.getAttribute("data-tab") === currentTab);
+        });
+        updateSegThumb();
         if (lastState) {
-          applyState(lastState);
+          renderBody(lastState);
         }
       }
 
-      window.__clipboardAI = {
-        applyState: applyState,
-        setTab: setTab,
-      };
+      window.__clipboardAI = { applyState: applyState, setTab: setTab };
 
       document.querySelectorAll(".seg-tab").forEach((btn) => {
         btn.addEventListener("click", () => setTab(btn.getAttribute("data-tab") || "preview"));
       });
 
-      els.commandInput.addEventListener("input", () => {
-        apiCall("set_command", els.commandInput.value);
-      });
-
+      els.commandInput.addEventListener("input", () => apiCall("set_command", els.commandInput.value));
       els.commandInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter" && !event.shiftKey) {
           event.preventDefault();
@@ -992,12 +1084,14 @@
       });
 
       function initWhenReady() {
+        requestAnimationFrame(updateSegThumb);
         if (window.pywebview && window.pywebview.api) {
           apiCall("ready");
           setTimeout(() => els.commandInput.focus(), 60);
         }
       }
 
+      window.addEventListener("resize", updateSegThumb);
       window.addEventListener("pywebviewready", initWhenReady);
       initWhenReady();
     })();

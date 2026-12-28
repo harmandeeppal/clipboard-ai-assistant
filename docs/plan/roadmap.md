@@ -24,6 +24,7 @@
 - `P2-06`: Add streaming SSE/NDJSON, 1-click presets, ephemeral Undo history, `ModernCommandPopup` (CustomTkinter), and `FloatingStatusHUD` pill.
 - `P2-07`: Add `SecretStore` (OS `keyring`), `%APPDATA%` atomic user settings, and in-app `SettingsDialog`.
 - `P2-08`: Replace CustomTkinter primary surfaces with native Edge WebView2 (`pywebview`) Minimal Graphite Monochrome UI (Spotlight command bar with `Preview`/`Diff`/`Original` tabs & waveform, Tabbed Settings Studio, rounded non-activating HUD pill, resident host, CustomTkinter fallback).
+- `P2-09`: Upgrade WebView2 surfaces to **Apple Liquid Glass** with Windows 11 DWM Acrylic translucency, specular rim highlights, gliding spring-physics segmented control, iridescent AI active aura, and 1-click Gemini model selector chips (`gemini-3.5-flash-lite`, `gemini-4-hydrogen`, `gemini-4-argon`).
 - `P3-01`: Add PyInstaller spec and automated GitHub Actions Windows x64 `.exe` release workflow with smoke tests and SHA-256 checksums.
 
 ## Engineering Debt Register

@@ -9,7 +9,7 @@ from clipboard_ai.config.user_settings import default_user_settings_path
 from clipboard_ai.domain.errors import ClipboardAIError
 from clipboard_ai.ui.settings_dialog import SettingsFormController, SettingsFormValues
 from clipboard_ai.ui.web_assets import load_web_document
-from clipboard_ai.ui.win32_window import apply_windows_chrome, get_primary_screen_size, get_window_hwnd
+from clipboard_ai.ui.win32_window import apply_windows_chrome, get_primary_screen_size, get_window_hwnd, is_windows
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -128,7 +128,7 @@ def open_webview_settings_dialog(
         on_close=on_close,
     )
 
-    width, height = 740, 600
+    width, height = 760, 610
     screen_w, screen_h = get_primary_screen_size()
     pos_x = max(0, (screen_w - width) // 2)
     pos_y = max(0, (screen_h - height) // 2)
@@ -145,14 +145,15 @@ def open_webview_settings_dialog(
         on_top=True,
         resizable=False,
         easy_drag=False,
-        background_color="#121214",
+        transparent=is_windows(),
+        background_color="#13161e",
     )
     window_holder.append(window)
 
     def on_started() -> None:
         hwnd = get_window_hwnd(window)
         if hwnd is not None:
-            apply_windows_chrome(hwnd, rounded=True, dark=True)
+            apply_windows_chrome(hwnd, rounded=True, dark=True, acrylic=True)
 
     webview.start(func=on_started, gui="edgechromium")
     return saved_flag[0]

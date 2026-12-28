@@ -253,8 +253,8 @@ def _run_live_daemon(
     popup_override = (
         WebViewCommandPopup(
             title=config.ui.popup_title,
-            width_px=max(config.ui.popup_width_px, 680),
-            height_px=max(config.ui.popup_height_px, 500),
+            width_px=max(config.ui.popup_width_px, 696),
+            height_px=max(config.ui.popup_height_px, 516),
             auto_listen=config.ui.popup_auto_listen,
             provider_badge=f"{active_llm.title()} · {active_stt.title()}",
             host=web_host,
