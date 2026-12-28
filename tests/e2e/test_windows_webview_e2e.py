@@ -334,10 +334,241 @@ def test_win32_hotkey_backend_registers_fires_and_detects_conflicts() -> None:
         secondary.register("ctrl+alt+f9", lambda: None)
         secondary.unregister_all()
 
-        # 5. Confirm all 3 default app shortcuts parse and register without error.
-        for combo in ("ctrl+alt+p", "ctrl+alt+d", "ctrl+alt+right"):
-            primary.register(combo, lambda: None)
+        # 5. Confirm all 3 default app shortcuts parse cleanly and 3 test chords register/unregister.
+        from clipboard_ai.platform.win32_hotkeys import parse_win32_hotkey
+
+        for default_combo in ("ctrl+alt+p", "ctrl+alt+d", "ctrl+alt+right"):
+            parse_win32_hotkey(default_combo)
+        for test_combo in ("ctrl+alt+f7", "ctrl+alt+f8", "ctrl+alt+f9"):
+            primary.register(test_combo, lambda: None)
         primary.unregister_all()
     finally:
         primary.close()
         secondary.close()
+
+
+_EDITOR_SCRIPT = """
+import json, queue, sys, threading, tkinter as tk
+cmds = queue.Queue()
+def _reader():
+    for raw in sys.stdin:
+        cmds.put(raw)
+    cmds.put("")
+threading.Thread(target=_reader, daemon=True).start()
+
+root = tk.Tk()
+root.title("Clipboard AI E2E Editor")
+root.geometry("460x200+80+80")
+root.attributes("-topmost", True)
+box = tk.Text(root, font=("Consolas", 12), exportselection=True)
+box.pack(fill="both", expand=True)
+box.bind("<Control-a>", lambda _e: (box.tag_add("sel", "1.0", "end-1c"), "break")[1])
+box.bind("<Control-A>", lambda _e: (box.tag_add("sel", "1.0", "end-1c"), "break")[1])
+box.focus_force()
+
+def poll():
+    try:
+        while True:
+            line = cmds.get_nowait()
+            if not line:
+                root.destroy()
+                return
+            cmd = json.loads(line)
+            op = cmd.get("op")
+            if op == "set":
+                box.delete("1.0", "end")
+                box.insert("1.0", cmd["text"])
+                root.lift()
+                box.focus_force()
+                if cmd.get("select_all"):
+                    box.tag_add("sel", "1.0", "end-1c")
+                else:
+                    box.mark_set("insert", "end-1c")
+                root.update_idletasks()
+                print(json.dumps({"ok": True, "hwnd": root.winfo_id()}), flush=True)
+            elif op == "get":
+                print(json.dumps({"text": box.get("1.0", "end-1c")}), flush=True)
+            elif op == "quit":
+                root.destroy()
+                return
+    except queue.Empty:
+        pass
+    root.after(15, poll)
+
+print(json.dumps({"ready": True, "hwnd": root.winfo_id()}), flush=True)
+root.after(15, poll)
+root.mainloop()
+"""
+
+
+@pytest.mark.gui_e2e
+@pytest.mark.skipif(
+    sys.platform != "win32" or os.environ.get("CLIPBOARD_AI_RUN_GUI_E2E") != "1",
+    reason="Set CLIPBOARD_AI_RUN_GUI_E2E=1 on Windows to run real 3-hotkey editor E2E tests.",
+)
+def test_all_three_hotkeys_end_to_end_in_real_editor() -> None:
+    import ctypes
+    import json
+    import subprocess
+    from ctypes import wintypes
+
+    from clipboard_ai.app.assistant import ClipboardAssistant
+    from clipboard_ai.platform.clipboard import SystemClipboardBackend
+    from clipboard_ai.platform.win32_hotkeys import Win32HotkeyBackend
+    from clipboard_ai.providers.mocks import MockAudioRecorder, MockLLMProvider, MockSTTProvider
+
+    class _KeybdInput(ctypes.Structure):
+        _fields_ = [
+            ("wVk", wintypes.WORD),
+            ("wScan", wintypes.WORD),
+            ("dwFlags", wintypes.DWORD),
+            ("time", wintypes.DWORD),
+            ("dwExtraInfo", ctypes.c_size_t),
+        ]
+
+    class _InputUnion(ctypes.Union):
+        _fields_ = [("ki", _KeybdInput), ("_pad", ctypes.c_byte * 32)]
+
+    class _Input(ctypes.Structure):
+        _fields_ = [("type", wintypes.DWORD), ("u", _InputUnion)]
+
+    user32 = getattr(ctypes, "windll").user32  # noqa: B009
+
+    def _send_combo(*vks: int) -> None:
+        for vk in vks:
+            inp = _Input(type=1)
+            inp.u.ki = _KeybdInput(wVk=vk, wScan=0, dwFlags=0, time=0, dwExtraInfo=0)
+            user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_Input))
+        time.sleep(0.04)
+        for vk in reversed(vks):
+            inp = _Input(type=1)
+            inp.u.ki = _KeybdInput(wVk=vk, wScan=0, dwFlags=2, time=0, dwExtraInfo=0)
+            user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_Input))
+
+    editor = subprocess.Popen(  # noqa: S603 - launches current interpreter with inline test script
+        [sys.executable, "-c", _EDITOR_SCRIPT],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    assert editor.stdin is not None
+    assert editor.stdout is not None
+    assert json.loads(editor.stdout.readline())["ready"] is True
+
+    def _editor_cmd(payload: dict[str, Any]) -> dict[str, Any]:
+        assert editor.stdin is not None
+        assert editor.stdout is not None
+        editor.stdin.write(json.dumps(payload) + "\n")
+        editor.stdin.flush()
+        return json.loads(editor.stdout.readline())
+
+    stop_event = threading.Event()
+    host = WebViewDesktopHost(stop_event=stop_event, title="Clipboard AI E2E")
+    sink = InMemoryStatusSink()
+    popup = WebViewCommandPopup(title="Clipboard AI E2E", auto_listen=True, provider_badge="Mock", host=host)
+    assistant = ClipboardAssistant(
+        llm=MockLLMProvider(),
+        stt=MockSTTProvider(transcripts=["uppercase", "uppercase", "dictated text"]),
+        recorder=MockAudioRecorder(),
+        clipboard=SystemClipboardBackend(copy_retries=3, copy_delay_ms=100, paste_delay_ms=120),
+        popup=popup,
+        status_sink=sink,
+        session_id="e2e-editor",
+    )
+    hotkeys = Win32HotkeyBackend(modifier_release_timeout_s=0.1)
+    failures: list[str] = []
+
+    def runner() -> None:
+        try:
+            assert host._ready.wait(timeout=20.0), "WebView host did not become ready."
+            cmd_win = host._cmd_window
+            assert cmd_win is not None
+            assert _wait_until(lambda: not _is_visible(cmd_win), timeout_s=10.0), "Command Bar should start hidden."
+
+            hotkeys.register(
+                "ctrl+alt+f7",
+                lambda: threading.Thread(target=assistant.refine_selection_with_popup, daemon=True).start(),
+            )
+            hotkeys.register(
+                "ctrl+alt+f8",
+                lambda: threading.Thread(target=assistant.refine_selection_by_voice, daemon=True).start(),
+            )
+            hotkeys.register(
+                "ctrl+alt+f9",
+                lambda: threading.Thread(target=assistant.dictate, daemon=True).start(),
+            )
+
+            # Use Win32 mouse click inside the editor window to guarantee real OS foreground focus.
+            def _focus_editor(select_all: bool) -> None:
+                hwnd = user32.FindWindowW(None, "Clipboard AI E2E Editor")
+                if hwnd:
+                    user32.SetForegroundWindow(hwnd)
+                rect = wintypes.RECT()
+                if hwnd and user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                    cx = (rect.left + rect.right) // 2
+                    cy = (rect.top + rect.bottom) // 2
+                    user32.SetCursorPos(cx, cy)
+                    user32.mouse_event(0x0002, 0, 0, 0, 0)  # MOUSEEVENTF_LEFTDOWN
+                    user32.mouse_event(0x0004, 0, 0, 0, 0)  # MOUSEEVENTF_LEFTUP
+                time.sleep(0.15)
+                if select_all:
+                    _send_combo(0x11, ord("A"))  # Ctrl+A
+                else:
+                    _send_combo(0x11, 0x23)  # Ctrl+End
+                time.sleep(0.15)
+
+            # 1. Command Bar hotkey: captures selection, voice auto-previews, Replace updates real editor!
+            _editor_cmd({"op": "set", "text": "hey team pls send report", "select_all": False})
+            _focus_editor(select_all=True)
+            _send_combo(0x11, 0x12, 0x76)  # Ctrl+Alt+F7
+            assert _wait_until(lambda: _is_visible(cmd_win), timeout_s=10.0), "Command Bar did not open."
+            assert _wait_until(
+                lambda: (
+                    "HEY TEAM PLS SEND REPORT"
+                    in str(cmd_win.evaluate_js("document.getElementById('card-body').textContent") or "")
+                ),
+                timeout_s=8.0,
+            ), "Voice command did not auto-stream preview in Command Bar."
+            cmd_win.evaluate_js("document.getElementById('btn-replace').click()")
+            assert _wait_until(
+                lambda: _editor_cmd({"op": "get"})["text"] == "HEY TEAM PLS SEND REPORT",
+                timeout_s=8.0,
+            ), f"Command Bar Replace did not update editor: {_editor_cmd({'op': 'get'})}"
+
+            # 2. Voice Refine hotkey: transforms highlighted text directly in real editor!
+            _editor_cmd({"op": "set", "text": "make me upper", "select_all": False})
+            _focus_editor(select_all=True)
+            _send_combo(0x11, 0x12, 0x77)  # Ctrl+Alt+F8
+            assert _wait_until(
+                lambda: _editor_cmd({"op": "get"})["text"] == "MAKE ME UPPER",
+                timeout_s=8.0,
+            ), f"Voice Refine did not update editor: {_editor_cmd({'op': 'get'})}"
+
+            # 3. Voice Dictate hotkey: inserts dictated speech at cursor in real editor!
+            _editor_cmd({"op": "set", "text": "Notes: ", "select_all": False})
+            _focus_editor(select_all=False)
+            _send_combo(0x11, 0x12, 0x78)  # Ctrl+Alt+F9
+            assert _wait_until(
+                lambda: _editor_cmd({"op": "get"})["text"] == "Notes: dictated text",
+                timeout_s=8.0,
+            ), f"Voice Dictate did not insert text into editor: {_editor_cmd({'op': 'get'})}"
+        except BaseException as exc:  # noqa: BLE001
+            failures.append(repr(exc))
+        finally:
+            stop_event.set()
+
+    thread = threading.Thread(target=runner, daemon=True, name="e2e-editor-runner")
+    thread.start()
+    try:
+        host.run_forever(start_hidden=True)
+    finally:
+        hotkeys.close()
+        thread.join(timeout=5.0)
+        try:
+            if editor.stdin is not None:
+                editor.stdin.write(json.dumps({"op": "quit"}) + "\n")
+                editor.stdin.flush()
+            editor.wait(timeout=3.0)
+        except Exception:  # noqa: BLE001
+            editor.kill()
+    assert not failures, f"3-hotkey real editor E2E failed: {failures}"

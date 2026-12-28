@@ -62,25 +62,53 @@ def test_command_bar_bridge_streams_preset_computes_diff_and_accepts() -> None:
 def test_command_bar_bridge_voice_toggle_and_cancel() -> None:
     finished: list[PopupSubmission] = []
 
+    def fake_stream(cmd: str):
+        yield f"preview:{cmd}"
+
     bridge = CommandBarBridge(
         selected_text="raw text",
         provider_badge="Gemini",
         auto_listen=True,
         presets=DEFAULT_PRESETS,
         transcribe_once=lambda _ev: "make concise",
-        stream_preview=None,
+        stream_preview=fake_stream,
         emit_js=lambda _s: None,
         on_finish=finished.append,
+    )
+    bridge.ready()
+    deadline = time.monotonic() + 2.0
+    while (
+        bridge.build_state_payload()["is_listening"] or bridge.build_state_payload()["phase"] == "streaming"
+    ) and time.monotonic() < deadline:
+        time.sleep(0.01)
+
+    state = bridge.build_state_payload()
+    assert state["command"] == "make concise"
+    assert state["phase"] == "preview"
+    assert state["preview_text"] == "preview:make concise"
+    bridge.cancel()
+    assert len(finished) == 1
+    assert finished[0].cancelled is True
+
+
+def test_command_bar_bridge_empty_voice_surfaces_visible_error() -> None:
+    bridge = CommandBarBridge(
+        selected_text="raw text",
+        provider_badge="Gemini",
+        auto_listen=True,
+        presets=DEFAULT_PRESETS,
+        transcribe_once=lambda _ev: "",
+        stream_preview=lambda _c: iter(["unused"]),
+        emit_js=lambda _s: None,
+        on_finish=lambda _s: None,
     )
     bridge.ready()
     deadline = time.monotonic() + 2.0
     while bridge.build_state_payload()["is_listening"] and time.monotonic() < deadline:
         time.sleep(0.01)
 
-    assert bridge.build_state_payload()["command"] == "make concise"
-    bridge.cancel()
-    assert len(finished) == 1
-    assert finished[0].cancelled is True
+    state = bridge.build_state_payload()
+    assert "No speech heard" in (state["error"] or "")
 
 
 def test_settings_bridge_never_exposes_secret_and_validates_saves(tmp_path: Path) -> None:
@@ -203,7 +231,7 @@ def test_settings_bridge_unified_mode_hot_reloads_and_actions(tmp_path: Path) ->
         get_app_status=lambda: {"ready": True, "paused": paused["value"], "llm_provider": "gemini"},
         on_saved=lambda _updated: (events.append("reloaded"), {"ready": True})[1],
         on_toggle_pause=lambda: (paused.__setitem__("value", not paused["value"]), paused["value"])[1],
-        on_open_command_bar=lambda: events.append("cmdbar"),
+        on_open_command_bar=lambda _sample=None: events.append("cmdbar"),
         on_undo=lambda: events.append("undo"),
         on_refine_scratchpad=lambda text, cmd: {"ok": True, "output": f"{cmd}:{text}"},
         on_quit=lambda: events.append("quit"),
@@ -213,11 +241,13 @@ def test_settings_bridge_unified_mode_hot_reloads_and_actions(tmp_path: Path) ->
     assert state["unified_mode"] is True
     assert state["app_status"]["ready"] is True
 
-    res = bridge.save({"silence_timeout_s": "1.2"})
+    res = bridge.save({"silence_timeout_s": "1.2", "input_device_index": "2"})
     assert res["ok"] is True
     assert res["reloaded"] is True
     assert closed == []
     assert "reloaded" in events
+    assert '"input_device_index": 2' in settings_file.read_text(encoding="utf-8")
+    assert bridge.test_microphone("not-a-number")["ok"] is False
 
     toggled = bridge.toggle_pause()
     assert toggled["paused"] is True

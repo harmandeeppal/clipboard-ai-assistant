@@ -42,8 +42,9 @@
     "max_duration_s": 15.0,
     "silence_timeout_s": 0.8,
     "no_speech_timeout_s": 4.0,
-    "silence_threshold_rms": 300.0,
-    "min_speech_ms": 250
+    "silence_threshold_rms": 120.0,
+    "min_speech_ms": 250,
+    "input_device_index": null
   },
   "hotkeys": {
     "dictate": "ctrl+alt+d",

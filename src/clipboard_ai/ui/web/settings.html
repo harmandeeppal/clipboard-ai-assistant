@@ -879,6 +879,26 @@
       color: var(--err-text);
       font-size: 11.5px;
     }
+
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.10);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #34d399, #38bdf8);
+      transition: width 240ms ease;
+    }
+
+    .meter-fill.warn {
+      background: linear-gradient(90deg, #fbbf24, #fb7185);
+    }
   </style>
 </head>
 <body>
@@ -1171,12 +1191,22 @@
           </div>
 
           <div class="setting-card">
-            <div class="hotkey-title">Microphone &amp; Privacy</div>
+            <div class="setting-row-top">
+              <div>
+                <div class="hotkey-title">Input Microphone</div>
+                <div class="hotkey-desc">Choose which microphone to record from and verify it hears your voice.</div>
+              </div>
+              <button type="button" class="mini-pill-btn" id="btn-test-mic">Test Mic (1.5s)</button>
+            </div>
+            <select class="glass-select" id="mic-device-select">
+              <option value="default">System Default</option>
+            </select>
+            <div class="meter-track"><div class="meter-fill" id="mic-meter-fill"></div></div>
             <div class="readiness-row" id="mic-status-row">
               <span class="status-dot" id="mic-status-dot"></span>
               <span id="mic-status-text">Checking microphone driver…</span>
             </div>
-            <span class="field-hint">16 kHz · Mono · Stop early with Esc. Microphone stays off until triggered, and audio is never written to disk.</span>
+            <span class="field-hint">16 kHz · Mono · Stop early with Esc. Audio stays in memory and is never written to disk.</span>
           </div>
         </section>
 
@@ -1284,6 +1314,9 @@
         micRow: document.getElementById("mic-status-row"),
         micDot: document.getElementById("mic-status-dot"),
         micText: document.getElementById("mic-status-text"),
+        micSelect: document.getElementById("mic-device-select"),
+        micMeter: document.getElementById("mic-meter-fill"),
+        btnTestMic: document.getElementById("btn-test-mic"),
         hkDictate: document.getElementById("hk-dictate"),
         hkVoice: document.getElementById("hk-voice"),
         hkPopup: document.getElementById("hk-popup"),
@@ -1494,8 +1527,27 @@
         els.micDot.className = "status-dot " + (micOk ? "ok" : "warn");
         els.micRow.className = "readiness-row " + (micOk ? "ok" : "warn");
         els.micText.textContent = micOk
-          ? "PyAudio driver ready for microphone capture."
+          ? "PyAudio driver ready. Click Test Mic to verify your input level."
           : "PyAudio not installed. Install with: pip install -e \".[voice]\"";
+
+        clearNode(els.micSelect);
+        const defOpt = document.createElement("option");
+        defOpt.value = "default";
+        defOpt.textContent = "System Default";
+        els.micSelect.appendChild(defOpt);
+        const selectedIdx = data.input_device_index;
+        (data.audio_devices || []).forEach((dev) => {
+          const opt = document.createElement("option");
+          opt.value = String(dev.index);
+          opt.textContent = dev.name + (dev.is_default ? " (default)" : "");
+          if (selectedIdx !== null && selectedIdx !== undefined && Number(selectedIdx) === Number(dev.index)) {
+            opt.selected = true;
+          }
+          els.micSelect.appendChild(opt);
+        });
+        if (selectedIdx === null || selectedIdx === undefined) {
+          els.micSelect.value = "default";
+        }
 
         const src = data.api_key_source || "none";
         if (src === "keyring") {
@@ -1650,7 +1702,33 @@
           applyInitialState(res.state);
         }
       });
-      document.getElementById("btn-home-cmdbar").addEventListener("click", () => apiCall("open_command_bar"));
+      document.getElementById("btn-home-cmdbar").addEventListener("click", () => {
+        apiCall("open_command_bar", els.scratchText.value);
+      });
+      els.btnTestMic.addEventListener("click", async () => {
+        els.btnTestMic.disabled = true;
+        els.micDot.className = "status-dot";
+        els.micRow.className = "readiness-row";
+        els.micText.textContent = "Listening for 1.5s — speak now…";
+        els.micMeter.style.width = "10%";
+        els.micMeter.classList.remove("warn");
+        const res = await apiCall("test_microphone", els.micSelect.value);
+        els.btnTestMic.disabled = false;
+        if (!res || !res.ok) {
+          els.micDot.className = "status-dot warn";
+          els.micRow.className = "readiness-row warn";
+          els.micMeter.style.width = "0%";
+          els.micMeter.classList.add("warn");
+          els.micText.textContent = (res && res.error) || "Microphone test failed.";
+          return;
+        }
+        const pct = Math.min(100, Math.max(4, Math.round((Number(res.peak_rms || 0) / 1200) * 100)));
+        els.micMeter.style.width = String(pct) + "%";
+        els.micMeter.classList.toggle("warn", !res.heard_speech);
+        els.micDot.className = "status-dot " + (res.heard_speech ? "ok" : "warn");
+        els.micRow.className = "readiness-row " + (res.heard_speech ? "ok" : "warn");
+        els.micText.textContent = res.message || "Microphone test completed.";
+      });
       document.getElementById("btn-home-undo").addEventListener("click", () => apiCall("undo_last"));
       document.getElementById("btn-scratch-run").addEventListener("click", async () => {
         els.scratchOut.className = "scratch-out muted";
@@ -1686,6 +1764,7 @@
           hotkey_refine_popup: els.hkPopup.value,
           silence_timeout_s: els.silenceInput.value,
           max_duration_s: els.maxdurInput.value,
+          input_device_index: els.micSelect.value,
           new_gemini_api_key: newKey,
           clear_gemini_api_key: Boolean(els.clearKey.checked),
         };

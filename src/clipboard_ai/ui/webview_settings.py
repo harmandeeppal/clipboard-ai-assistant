@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 from clipboard_ai.config.user_settings import default_user_settings_path
 from clipboard_ai.domain.errors import ClipboardAIError
+from clipboard_ai.platform.audio import list_input_devices, probe_microphone
 from clipboard_ai.providers.model_catalog import (
     DEFAULT_GEMINI_MODELS,
     ModelOption,
@@ -75,6 +76,8 @@ def build_sanitized_settings_state(config: AppConfig, secret_store: SecretStore)
         "hotkey_stop_recording": config.hotkeys.stop_recording,
         "silence_timeout_s": str(config.audio.silence_timeout_s),
         "max_duration_s": str(config.audio.max_duration_s),
+        "input_device_index": config.audio.input_device_index,
+        "audio_devices": list_input_devices(),
         "pyaudio_installed": importlib.util.find_spec("pyaudio") is not None,
         "voice_status": probe_voice_backend_status(config, secret_store),
     }
@@ -97,7 +100,7 @@ class SettingsBridge:
         get_app_status: Callable[[], dict[str, Any]] | None = None,
         on_saved: Callable[[AppConfig], dict[str, Any] | None] | None = None,
         on_toggle_pause: Callable[[], bool] | None = None,
-        on_open_command_bar: Callable[[], None] | None = None,
+        on_open_command_bar: Callable[[str | None], None] | None = None,
         on_undo: Callable[[], None] | None = None,
         on_refine_scratchpad: Callable[[str, str], dict[str, Any]] | None = None,
         on_quit: Callable[[], None] | None = None,
@@ -175,6 +178,7 @@ class SettingsBridge:
         """Validate and persist updated preferences and keyring secret changes."""
         cfg = self._active_config()
         raw_max_dur = payload.get("max_duration_s")
+        raw_device = payload.get("input_device_index")
         values = SettingsFormValues(
             llm_provider=str(payload.get("llm_provider", cfg.llm_provider)),
             stt_provider=str(payload.get("stt_provider", cfg.stt_provider)),
@@ -187,6 +191,9 @@ class SettingsBridge:
             hotkey_refine_popup=str(payload.get("hotkey_refine_popup", cfg.hotkeys.refine_popup)),
             silence_timeout_s=str(payload.get("silence_timeout_s", cfg.audio.silence_timeout_s)),
             max_duration_s=str(raw_max_dur) if raw_max_dur is not None else None,
+            input_device_index=(str(raw_device) if raw_device is not None else "")
+            if "input_device_index" in payload
+            else None,
             new_gemini_api_key=str(payload.get("new_gemini_api_key", "")),
             clear_gemini_api_key=bool(payload.get("clear_gemini_api_key", False)),
         )
@@ -211,10 +218,23 @@ class SettingsBridge:
         paused = self._on_toggle_pause() if self._on_toggle_pause is not None else False
         return {"ok": True, "paused": paused, "state": self.get_initial_state()}
 
-    def open_command_bar(self) -> None:
+    def open_command_bar(self, sample_text: str = "") -> None:
         """Open the Spotlight command bar from the Home dashboard."""
         if self._on_open_command_bar is not None:
-            self._on_open_command_bar()
+            self._on_open_command_bar(sample_text.strip() or None)
+
+    def test_microphone(self, device_index: str = "") -> dict[str, Any]:
+        """Record a brief in-memory mic sample and return RMS level diagnostics."""
+        raw = str(device_index).strip().lower()
+        parsed: int | None
+        if not raw or raw == "default":
+            parsed = None
+        else:
+            try:
+                parsed = int(raw)
+            except ValueError:
+                return {"ok": False, "error": "Invalid microphone selection."}
+        return probe_microphone(device_index=parsed, duration_s=1.5)
 
     def undo_last(self) -> None:
         """Undo the most recent clipboard replacement from the Home dashboard."""

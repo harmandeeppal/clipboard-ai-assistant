@@ -212,15 +212,22 @@ class CommandBarBridge:
             except ClipboardAIError as exc:
                 logger.warning("Voice capture inside WebView command bar failed: %s", exc)
                 self._state.stop_voice()
+                self._state.fail_streaming(f"Voice error: {exc}")
                 self.push_state()
                 return
             if not transcript:
                 self._state.stop_voice()
+                self._state.fail_streaming(
+                    "No speech heard — check your microphone in Voice & Audio, type a command, or pick a preset."
+                )
                 self.push_state()
                 return
             updated = self._state.apply_voice_transcript(transcript)
             if updated is not None:
                 self._active_preset_id = None
+                if self._stream_preview is not None:
+                    self.run_preview(updated)
+                    return
             self.push_state()
 
         threading.Thread(target=worker, daemon=True, name="webview-voice-worker").start()

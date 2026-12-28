@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -84,24 +87,59 @@ class SecretRedactingFilter(logging.Filter):
         return True
 
 
-def configure_logging(level: str = "INFO", *, secrets: Sequence[str] = ()) -> None:
+def default_log_file_path() -> Path:
+    """Return the per-user rotating log path under ``%APPDATA%`` (or ``~/.config``)."""
+    appdata = os.environ.get("APPDATA", "").strip()
+    if appdata:
+        return Path(appdata) / "ClipboardAIAssistant" / "logs" / "app.log"
+    return Path.home() / ".config" / "clipboard-ai-assistant" / "logs" / "app.log"
+
+
+def configure_logging(
+    level: str = "INFO",
+    *,
+    secrets: Sequence[str] = (),
+    log_file: Path | None = None,
+) -> None:
     """Configure root logging with correlation IDs and secret scrubbing."""
     numeric_level = getattr(logging, level.upper(), logging.INFO)
-    handler: logging.Handler
-    if sys.stderr is None:
-        # Windowless Windows GUI builds (console=False) set sys.stderr to None.
-        handler = logging.NullHandler()
-    else:
-        handler = logging.StreamHandler()
-        handler.setFormatter(
-            logging.Formatter(
-                "%(asctime)s %(levelname)s [session=%(session_id)s action=%(action_id)s] %(name)s: %(message)s"
+    formatter = logging.Formatter(
+        "%(asctime)s %(levelname)s [session=%(session_id)s action=%(action_id)s] %(name)s: %(message)s"
+    )
+    context_filter = ContextFilter()
+    secret_filter = SecretRedactingFilter(secrets=secrets)
+
+    handlers: list[logging.Handler] = []
+    if sys.stderr is not None:
+        stream_handler = logging.StreamHandler()
+        stream_handler.setFormatter(formatter)
+        stream_handler.addFilter(context_filter)
+        stream_handler.addFilter(secret_filter)
+        handlers.append(stream_handler)
+
+    target_log = log_file or (default_log_file_path() if getattr(sys, "frozen", False) else None)
+    if target_log is not None:
+        try:
+            target_log.parent.mkdir(parents=True, exist_ok=True)
+            file_handler = RotatingFileHandler(
+                target_log,
+                maxBytes=1_000_000,
+                backupCount=2,
+                encoding="utf-8",
             )
-        )
-        handler.addFilter(ContextFilter())
-        handler.addFilter(SecretRedactingFilter(secrets=secrets))
+            file_handler.setFormatter(formatter)
+            file_handler.addFilter(context_filter)
+            file_handler.addFilter(secret_filter)
+            handlers.append(file_handler)
+        except OSError:
+            pass
+
+    if not handlers:
+        # Windowless Windows GUI builds (console=False) without a writable log path.
+        handlers.append(logging.NullHandler())
 
     root = logging.getLogger()
     root.handlers.clear()
     root.setLevel(numeric_level)
-    root.addHandler(handler)
+    for handler in handlers:
+        root.addHandler(handler)

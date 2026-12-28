@@ -210,6 +210,7 @@ def build_live_assistant(
         no_speech_timeout_s=config.audio.no_speech_timeout_s,
         silence_threshold_rms=config.audio.silence_threshold_rms,
         min_speech_ms=config.audio.min_speech_ms,
+        input_device_index=config.audio.input_device_index,
         should_stop=make_stop_key_checker(config.hotkeys.stop_recording),
     )
     clipboard = SystemClipboardBackend(

@@ -227,9 +227,13 @@ class LiveAppController:
         """Launch hands-free voice refinement on a daemon thread."""
         self._run_action("hotkey-refine-voice", lambda a: a.refine_selection_by_voice())
 
-    def trigger_command_bar(self) -> None:
+    def trigger_command_bar(self, sample_text: str | None = None) -> None:
         """Launch the floating Spotlight command bar on a daemon thread."""
-        self._run_action("hotkey-popup-worker", lambda a: a.refine_selection_with_popup())
+        if sample_text is not None and sample_text.strip():
+            text = sample_text.strip()
+            self._run_action("hotkey-popup-worker", lambda a: a.refine_selection_with_popup(selected_override=text))
+        else:
+            self._run_action("hotkey-popup-worker", lambda a: a.refine_selection_with_popup())
 
     def trigger_undo(self) -> None:
         """Undo the most recent clipboard replacement on a daemon thread."""

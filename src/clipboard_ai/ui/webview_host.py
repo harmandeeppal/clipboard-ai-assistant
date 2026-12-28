@@ -235,11 +235,13 @@ class WebViewDesktopHost:
             self._cmd_active = False
 
             def _hide_and_release() -> None:
+                if not submission.cancelled and not submission.copy_only and prev_hwnd is not None:
+                    # Restore focus BEFORE hiding so Windows honours SetForegroundWindow.
+                    restore_foreground_hwnd(prev_hwnd)
                 self._hide(self._cmd_window)
                 self._cmd_proxy.set_bridge(None)
                 if not submission.cancelled and not submission.copy_only and prev_hwnd is not None:
-                    restore_foreground_hwnd(prev_hwnd)
-                    time.sleep(0.06)
+                    time.sleep(0.12)
                 done.set()
 
             _schedule_ui(_hide_and_release)

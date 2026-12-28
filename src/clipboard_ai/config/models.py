@@ -72,8 +72,9 @@ class AudioConfig:
     max_duration_s: float
     silence_timeout_s: float = 0.8
     no_speech_timeout_s: float = 4.0
-    silence_threshold_rms: float = 300.0
+    silence_threshold_rms: float = 120.0
     min_speech_ms: int = 250
+    input_device_index: int | None = None
 
 
 @dataclass(frozen=True)
