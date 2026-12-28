@@ -1,8 +1,8 @@
 ; Inno Setup 6 installer script for Clipboard AI Assistant (Windows x64)
-; Built in CI via: iscc /DMyAppVersion=2.0.0 tools/packaging/installer.iss
+; Built in CI via: iscc /DMyAppVersion=2.1.0 tools/packaging/installer.iss
 
 #ifndef MyAppVersion
-  #define MyAppVersion "2.0.0"
+  #define MyAppVersion "2.1.0"
 #endif
 
 #define MyAppName "Clipboard AI Assistant"
