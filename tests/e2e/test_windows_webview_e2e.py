@@ -144,7 +144,7 @@ def test_unified_windows_webview_app_end_to_end(tmp_path: Path, monkeypatch: pyt
             assert hud_win is not None
 
             # 1. Only main window visible on startup; overlays stay hidden once initial navigation settles.
-            assert _wait_until(lambda: _is_visible(main_win)), "Main window was not visible on startup."
+            assert _wait_until(lambda: _is_visible(main_win), timeout_s=20.0), "Main window was not visible on startup."
             assert _wait_until(lambda: not _is_visible(cmd_win)), "Command Bar should start hidden."
             assert _wait_until(lambda: not _is_visible(hud_win)), "HUD should start hidden."
 

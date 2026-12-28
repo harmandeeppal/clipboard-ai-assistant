@@ -55,3 +55,22 @@ def test_bind_action_context_propagates_session_id_in_worker_thread():
     thread.start()
     thread.join(timeout=2.0)
     assert seen == {"session_id": "worker-sess", "action_id": "act-worker"}
+
+
+def test_configure_logging_handles_none_stderr_in_windowless_mode(monkeypatch):
+    import sys
+
+    from clipboard_ai.app.logging_setup import configure_logging
+
+    root = logging.getLogger()
+    previous_handlers = list(root.handlers)
+    previous_level = root.level
+    try:
+        monkeypatch.setattr(sys, "stderr", None)
+        configure_logging("INFO", secrets=("dummy-secret-val",))
+        assert len(root.handlers) == 1
+        assert isinstance(root.handlers[0], logging.NullHandler)
+        logging.getLogger(__name__).info("safe in windowless mode")
+    finally:
+        root.handlers[:] = previous_handlers
+        root.setLevel(previous_level)
