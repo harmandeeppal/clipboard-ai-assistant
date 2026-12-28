@@ -59,8 +59,8 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Install package, dev, and pywebview dependencies
-        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]" "pywebview>=6.0,<7.0"
+      - name: Install package, dev, and GUI E2E dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]" "pywebview>=6.0,<7.0" "pyperclip>=1.9.0"
 
       - name: Run Windows WebView2 GUI E2E suite (offline mocks)
         env:
