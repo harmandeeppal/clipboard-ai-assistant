@@ -4,6 +4,8 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ## Unreleased
 
+## [2.1.0] - 2026-12-28
+
 ### Fixed & Added (`P2-13`)
 - Auto-triggered `run_preview()` immediately after voice transcription inside `CommandBarBridge` so spoken commands stream a live preview automatically before clicking Replace, and surfaced visible `"Action needed"` / HUD error feedback on empty selection or empty speech.
 - Added Input Microphone picker + live 1.5s `Test Mic` RMS meter in **Voice & Audio**, persisted `audio.input_device_index`, lowered default `silence_threshold_rms` from `300.0` to `120.0`, and serialized all `PyAudio()` init/terminate calls with `_PORTAUDIO_LOCK` to prevent native Windows access violations.
@@ -47,6 +49,8 @@ All notable changes to `clipboard_ai_assistant` are recorded here in reverse chr
 
 ### Changed (`P0-02`)
 - Added an explicit **Release & Promotion Gate** to `AGENTS.md` and `docs/standards/agent-workflow.md` requiring all work to stop on `dev` until manual owner UAT, documenting full `dev` → `main` preview parity and `workflow_dispatch` `.exe` preview builds from `dev`.
+
+## [2.0.0] - 2026-12-27
 
 ### Added (`P3-01`, `v2.0.0`)
 - Added PyInstaller frozen bundle path resolution in `default_config_path()` (`sys._MEIPASS`) with unit test.

@@ -9,26 +9,24 @@ A security-hardened, modular Python 3.12+ desktop AI assistant for voice dictati
 
 Supports **1-key Cloud AI** (Google Gemini text + native audio + 1-hop multimodal refinement), **0-key Local AI** (Ollama + `faster-whisper`), and optional **Google Cloud Speech-to-Text**.
 
-## Key Features (`v2.0.0`)
+## Key Features (`v2.1.0`)
 
+- **Unified Apple Liquid Glass Desktop Studio (`Edge WebView2`):**
+  - Single desktop app combining **Home** (live status & scratchpad), **Providers** (conditional form with live Gemini model catalog via `GET /v1beta/models`), **Voice & Audio** (Input Microphone dropdown + live 1.5s `Test Mic` RMS meter), and **Hotkeys** — with Windows 11 DWM Acrylic translucency, OS Keyring precedence, live hot-reload on Save, and graceful CustomTkinter/Tkinter fallbacks.
+  - Frameless **Spotlight Command Bar** (`ctrl+alt+p`) with **automatic voice streaming preview**, `Preview` / `Diff` / `Original` tabs, 1-click presets (`Alt+1..5`: *Fix Grammar*, *Professional*, *Concise*, *Bullets*, *Explain*), and **Replace / Copy / Retry / Cancel**, plus a non-activating **Floating Status Pill HUD**.
+- **Native Win32 Hotkeys & Focus Restore:**
+  - Uses native Win32 `RegisterHotKey` (`MOD_NOREPEAT`), `SendInput`, conflict detection, and foreground focus restore before hiding overlays — replacing global `keyboard` hooks on Windows and avoiding Claude Desktop (`ctrl+alt+space` → `ctrl+alt+d`).
+  - Thread-safe PortAudio capture (`_PORTAUDIO_LOCK`), pure stdlib RMS silence auto-stop (VAD, default threshold `120.0`), and rotating secret-redacted diagnostic logs (`%APPDATA%\ClipboardAIAssistant\logs\app.log`).
 - **Zero-Friction Voice & Multimodal AI:**
   - **Gemini Native Audio (default):** 1 API key powers both voice transcription and text refinement — with **one-hop multimodal refinement** sending audio + selected text in a single request (no GCP service account required).
   - **Local Whisper (`faster-whisper`) + Ollama:** Run 100% offline/private with zero API keys via `--provider ollama --stt-provider whisper`.
   - **Google Cloud STT (optional):** Retained for existing GCP IAM setups (`--stt-provider google`).
-  - **RMS Silence Auto-Stop (VAD):** Pure stdlib energy detection with ambient noise calibration stops recording automatically after `0.8s` of trailing silence (cutting live smoke test latency from `~20 s` down to **`6.65 s` warm end-to-end**).
-- **Modern Floating Command Bar & Status HUD:**
-  - Rounded dark **CustomTkinter** command bar (`ctrl+alt+p`, graceful classic Tkinter fallback) with **live SSE/NDJSON streaming output**, **1-click presets** (`Alt+1..5`: *Fix Grammar*, *Professional*, *Concise*, *Bullets*, *Explain*), **Before → After preview**, and **Accept & Replace / Copy / Retry / Cancel**.
-  - Borderless topmost **Floating Status Pill HUD** showing live *Listening… → Processing… → Done* feedback.
-  - Ephemeral in-memory **Undo history** (`Undo Last Refinement` in the system tray) — never persisted to disk.
-- **In-App Settings UI & OS Keyring Security:**
-  - Configure providers, models, hotkeys, silence timeout, and API keys via **Settings…** in the system tray or `--settings`.
-  - Secrets are encrypted inside **Windows Credential Manager / macOS Keychain / Linux Secret Service** (`keyring`), never written to plaintext JSON.
-  - Non-secret preferences are stored atomically in `%APPDATA%/ClipboardAIAssistant/settings.json` (never mutating `config/default_config.json`).
-- **Defense-in-Depth Engineering:**
-  - Protocol-based hexagonal architecture (`typing.Protocol` + frozen dataclasses + lazy optional imports).
-  - `x-goog-api-key` header auth (never `?key=` URL query strings), HTTPS/loopback URL guard (`require_safe_base_url`), `systemInstruction` + XML delimiter framing with closing-tag escaping, automatic log secret redaction (`SecretRedactingFilter`), and clipboard preservation in `finally`.
-  - Release-triggered, debounced (`0.35s`) global hotkeys with non-blocking concurrency lock and worker-thread `session_id` correlation IDs.
-- **Automated Windows `.exe` Releases:** GitHub Actions (`.github/workflows/release-windows.yml`) builds, smoke-tests, checksums, and publishes `ClipboardAIAssistant-windows-x64.zip` + `SHA256SUMS.txt` on every `v*` tag.
+- **In-App OS Keyring Security & Defense-in-Depth:**
+  - Secrets are encrypted inside **Windows Credential Manager / macOS Keychain / Linux Secret Service** (`keyring`), never written to plaintext JSON; non-secret preferences save atomically to `%APPDATA%/ClipboardAIAssistant/settings.json`.
+  - Protocol-based hexagonal architecture (`typing.Protocol` + frozen dataclasses + lazy optional imports), `x-goog-api-key` header auth, HTTPS/loopback URL guard (`require_safe_base_url`), `systemInstruction` + XML delimiter framing with closing-tag escaping, automatic log secret redaction (`SecretRedactingFilter`), and clipboard preservation in `finally`.
+- **Single-File Windows Installer & 6-Job CI/CD Pipeline:**
+  - Windowless PyInstaller build + per-user Inno Setup 6 installer (`ClipboardAIAssistant-Setup.exe`) + portable zip + `SHA256SUMS.txt`.
+  - GitHub Actions runs a 4-cell OS/Python matrix (`ubuntu-latest` / `windows-latest` × `3.12` / `3.13`), **`Windows WebView2 GUI E2E`** (unified UI + Win32 hotkeys + 3-hotkey real editor E2E), and **`Build & Test Windows Installer`** (automated install/launch/uninstall smoke E2E) on every PR/push; tag-only release publishing attaches assets on `v*` tags.
 
 ## Architecture
 
@@ -39,14 +37,14 @@ flowchart LR
     CLI --> Logging["app.logging_setup (SecretRedactingFilter)"]
     Assistant --> Domain["domain (models, errors, protocols)"]
     Providers["providers (Gemini text/audio, Ollama, Whisper, Google STT, Mocks)"] -. implements .-> Domain
-    Platform["platform (Audio + RMS VAD, Clipboard, Release Hotkeys)"] -. implements .-> Domain
-    UI["ui (ModernCommandPopup, FloatingStatusHUD, SettingsDialog, Tray)"] -. implements .-> Domain
+    Platform["platform (Audio + RMS VAD + Mic Picker, Clipboard, Win32 Hotkeys)"] -. implements .-> Domain
+    UI["ui (WebView2 Liquid Glass Studio, Command Bar, HUD, Tray)"] -. implements .-> Domain
     CLI --> Providers
     CLI --> Platform
     CLI --> UI
 ```
 
-See [docs/architecture/architecture.md](docs/architecture/architecture.md) and ADRs `adr-001` through `adr-005` in `docs/architecture/adr/`.
+See [docs/architecture/architecture.md](docs/architecture/architecture.md) and ADRs `adr-001` through `adr-007` in `docs/architecture/adr/`.
 
 ## Default Hotkeys
 
@@ -54,7 +52,7 @@ See [docs/architecture/architecture.md](docs/architecture/architecture.md) and A
 |---|---|---|
 | **Voice Dictation** | `ctrl+alt+d` | Records speech (RMS VAD auto-stop or `Esc`), transcribes, inserts at cursor |
 | **Voice Refinement** | `ctrl+alt+right` | Captures selection, records command, refines (1-hop multimodal with Gemini), replaces selection |
-| **Floating Command Bar** | `ctrl+alt+p` | Opens CustomTkinter bar with presets, voice/text input, streaming preview, Accept/Copy/Retry/Cancel |
+| **Floating Command Bar** | `ctrl+alt+p` | Opens WebView2 Liquid Glass bar with presets, auto-streaming voice/text preview, Diff view, Replace/Copy/Retry/Cancel |
 | **System Tray** | Enabled by default | Pause/Resume, Open Command Bar, Undo Last Refinement, Settings…, Quit |
 
 ## Quickstart
